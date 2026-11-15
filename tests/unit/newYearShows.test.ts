@@ -127,6 +127,8 @@ const FUNTIK_SESSIONS = [
   ['funtik-2026-12-19-1800', '19', 'Дек', '2026', '18:00', '2026-12-19T17:00:00Z'],
   ['funtik-2026-12-20-1500', '20', 'Дек', '2026', '15:00', '2026-12-20T14:00:00Z'],
   ['funtik-2026-12-20-1800', '20', 'Дек', '2026', '18:00', '2026-12-20T17:00:00Z'],
+  // 10 января 2027 — зимнее время, UTC+1.
+  ['funtik-2027-01-10-1500', '10', 'Янв', '2027', '15:00', '2027-01-10T14:00:00Z'],
 ] as const;
 const SLADOSTI_SESSIONS = [
   ['sladosti-2026-12-13-1100', '13', 'Дек', '2026', '11:00', '2026-12-13T10:00:00Z'],
@@ -582,6 +584,7 @@ describe('проход: билет только на свой сеанс', () =>
       '19 Дек 2026 · 18:00 — Фунтик: Новогодний переполох',
       '20 Дек 2026 · 15:00 — Фунтик: Новогодний переполох',
       '20 Дек 2026 · 18:00 — Фунтик: Новогодний переполох',
+      '10 Янв 2027 · 15:00 — Фунтик: Новогодний переполох',
     ]);
   });
 });
@@ -600,25 +603,25 @@ describe('сайт: одна карточка на постановку, сеа�
   it('сеансы для выбора — только предстоящие, по времени', () => {
     expect(upcomingSessions('funtik', NOW.getTime()).map(s => s.id)).toEqual(FUNTIK_SESSIONS.map(s => s[0]));
     expect(upcomingSessions('funtik', ms('2026-12-19T18:00:00Z')).map(s => s.id))
-      .toEqual(['funtik-2026-12-20-1500', 'funtik-2026-12-20-1800']);
+      .toEqual(['funtik-2026-12-20-1500', 'funtik-2026-12-20-1800', 'funtik-2027-01-10-1500']);
     expect(upcomingSessions('sladosti', ms('2026-12-21T00:00:00Z')).map(s => s.id)).toEqual([S0110]);
     // После всех сеансов — пусто, а представитель для Репертуара — последний сеанс.
-    expect(upcomingSessions('funtik', ms('2026-12-21T00:00:00Z'))).toEqual([]);
-    expect(productionRepresentative('funtik', ms('2026-12-21T00:00:00Z'))!.id).toBe('funtik-2026-12-20-1800');
+    expect(upcomingSessions('funtik', ms('2027-01-10T14:00:00Z'))).toEqual([]);
+    expect(productionRepresentative('funtik', ms('2027-01-10T14:00:00Z'))!.id).toBe('funtik-2027-01-10-1500');
     expect(productionSessions('sladosti')).toHaveLength(3);
   });
 
-  it('карточка Афиши «Фунтика»: афиша, 4+ и «+ ещё 5 сеансов»; FR тоже', () => {
+  it('карточка Афиши «Фунтика»: афиша, 4+ и «+ ещё 6 сеансов»; FR тоже', () => {
     const render = (lang: 'RU' | 'FR') => renderToStaticMarkup(createElement(
       LangContext.Provider, { value: { lang, t: lang === 'FR' ? FR : RU } },
       createElement(AfishaSlider, { onCardClick: () => {} }),
     ));
     const ru = render('RU');
-    expect(ru).toContain(RU.afisha.moreSessions(5));
-    expect(RU.afisha.moreSessions(5)).toBe('+ ещё 5 сеансов');
+    expect(ru).toContain(RU.afisha.moreSessions(6));
+    expect(RU.afisha.moreSessions(6)).toBe('+ ещё 6 сеансов');
     expect(RU.afisha.moreSessions(2)).toBe('+ ещё 2 сеанса');
     expect(ru).toContain(RU.afisha.moreSessions(2)); // «Страна сладостей»: 3 сеанса
-    expect(render('FR')).toContain('+ 5 autres séances');
+    expect(render('FR')).toContain('+ 6 autres séances');
     // Одна карточка на постановку в наборе (набор повторяется для бесконечной ленты).
     const titles = ru.split('«Фунтик: Новогодний переполох»').length - 1;
     // NOW = 9 ноября (фиксированное время теста): «Красная Шапочка» ещё в Афише.

@@ -56,8 +56,11 @@ describe('бегущая строка', () => {
     // «Фунтик» один раз, на ближайшую дату (19.12), хотя впереди у него три сеанса.
     expect(dec14.filter(i => i.includes('Фунтик'))).toEqual(['19.12 · «Фунтик: Новогодний переполох»']);
     expect(dec14.filter(i => i.includes('сладостей'))).toEqual(['20.12 · «Новый год в стране сладостей»']);
-    // После 20 декабря остаётся только январский сеанс — 10.01 (2027 год).
-    expect(marqueeShowItems(ms('2026-12-21T09:00:00Z'), 'FR')).toEqual(['10.01 · «Le Nouvel An au pays des douceurs»']);
+    // После 20 декабря остаются только январские сеансы — 10.01 (2027 год).
+    expect(marqueeShowItems(ms('2026-12-21T09:00:00Z'), 'FR')).toEqual([
+      '10.01 · «Le Nouvel An au pays des douceurs»',
+      '10.01 · «Fountik : Panique au Nouvel An»',
+    ]);
   });
 
   it('в i18n нет дат и названий спектаклей — только хвост', () => {
