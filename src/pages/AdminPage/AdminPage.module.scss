@@ -280,7 +280,27 @@
 }
 
 .bookingsTable {
-  min-width: 1356px;
+  min-width: 1348px;
+
+  // Воздух справа от кнопок «Действия»: иначе «Отправить билет» упирается в край таблицы.
+  th:nth-child(11), td:nth-child(11) { padding-right: 16px; }
+
+  // Тариф: длинные слова («СТАНДАРТНЫЙ», «АССОЦИАЦИИ:») переносятся внутри бейджа.
+  .badge {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    hyphens: auto;
+    text-align: center;
+    letter-spacing: 0.03em;
+  }
+
+  // «ПОДТВЕРЖДЕНО» целиком помещается в колонке: меньше трекинг и боковые поля.
+  .statusBadge {
+    padding-left: 5px;
+    padding-right: 5px;
+    letter-spacing: 0.02em;
+    overflow-wrap: anywhere;
+  }
 
   // Дополнительный воздух справа от «Оплата» и «Дата брони»: соседние
   // бейджи («ОНЛАЙН» / «ОПЛАЧЕНО ОНЛАЙН») больше не липнут друг к другу.
@@ -294,27 +314,27 @@
   .statusBadge { max-width: 100%; }
 }
 
-.colName     { width: 150px; }
-.colEmail    { width: 146px; }
-.colTickets  { width: 104px; }
-.colAmount   { width: 80px; }
-.colMethod   { width: 104px; }
-.colPayState { width: 180px; }
+.colName     { width: 134px; }
+.colEmail    { width: 130px; }
+.colTickets  { width: 128px; }
+.colAmount   { width: 76px; }
+.colMethod   { width: 96px; }
+.colPayState { width: 170px; }
 .colCode     { width: 92px; }
 .colDate     { width: 108px; }
-.colStatus   { width: 130px; }
-.colComment  { width: 124px; }
-.colActions  { width: 138px; }
+.colStatus   { width: 148px; }
+.colComment  { width: 106px; }
+.colActions  { width: 160px; }
 
-// «Зрители»: сумма — 1336px, в пределах тех же 1356px, что у броней, —
+// «Зрители»: сумма — 1356px, как у броней, —
 // колонка «Действия» на MacBook видна без горизонтального скролла.
-.usersTable { min-width: 1336px; }
+.usersTable { min-width: 1356px; }
 
 .colUserName    { width: 170px; }
 .colUserEmail   { width: 210px; }
 .colUserPhone   { width: 150px; }
 .colUserRole    { width: 90px; }
-.colUserSocials { width: 216px; }
+.colUserSocials { width: 214px; }
 .colUserNotify  { width: 120px; }
 .colUserLang    { width: 78px; }
 .colUserCreated { width: 164px; }
