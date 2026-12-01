@@ -280,7 +280,7 @@
 }
 
 .bookingsTable {
-  min-width: 1348px;
+  min-width: 1356px;
 
   // Воздух справа от кнопок «Действия»: иначе «Отправить билет» упирается в край таблицы.
   th:nth-child(11), td:nth-child(11) { padding-right: 16px; }
@@ -292,6 +292,14 @@
     hyphens: auto;
     text-align: center;
     letter-spacing: 0.03em;
+  }
+
+  // «ОНЛАЙН» всегда в одну строку: без переноса слога («ОН-ЛАЙН») и без переноса слова.
+  .badgeOnline {
+    white-space: nowrap;
+    hyphens: none;
+    overflow-wrap: normal;
+    word-break: normal;
   }
 
   // «ПОДТВЕРЖДЕНО» целиком помещается в колонке: меньше трекинг и боковые поля.
@@ -318,7 +326,7 @@
 .colEmail    { width: 130px; }
 .colTickets  { width: 128px; }
 .colAmount   { width: 76px; }
-.colMethod   { width: 96px; }
+.colMethod   { width: 104px; }
 .colPayState { width: 170px; }
 .colCode     { width: 92px; }
 .colDate     { width: 108px; }
