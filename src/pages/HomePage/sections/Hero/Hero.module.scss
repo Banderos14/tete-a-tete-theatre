@@ -76,7 +76,7 @@ $stage-ease: cubic-bezier(.37, 0, .63, 1);
 // противофазе знаку угла.
 @keyframes keySway     { from { transform: rotate(-.8deg); } to { transform: rotate(.8deg); } }
 @keyframes poolDrift   { from { transform: translateX(12px); } to { transform: translateX(-12px); } }
-// Качание красных от точки прибора: ~3° в каждую сторону за 8–9 с — за первые
+// Качание красных от точки прибора: ~3° в каждую сторону за ~2.5 с (раньше 8–9 с — движение было почти незаметно) — за первые
 // секунды низ луча заметно проходит по полу (~40–60px), но плавно, без рывков:
 // медленно работающий сценический прибор, а не концертный «свип».
 @keyframes swayL       { from { transform: rotate(-3.2deg); } to { transform: rotate(2.8deg); } }
@@ -166,7 +166,7 @@ $stage-ease: cubic-bezier(.37, 0, .63, 1);
     rgba(180, 26, 18, .09) 8.2deg,
     transparent 10deg
   );
-  animation: swayL 8s $stage-ease -3s infinite alternate;
+  animation: swayL 2.4s $stage-ease -0.9s infinite alternate;
 }
 
 .beamRedR {
@@ -182,7 +182,7 @@ $stage-ease: cubic-bezier(.37, 0, .63, 1);
     rgba(180, 26, 18, .09) 8.2deg,
     transparent 10deg
   );
-  animation: swayR 9s $stage-ease -6s infinite alternate;
+  animation: swayR 2.7s $stage-ease -1.7s infinite alternate;
 }
 
 // Пол сцены: без линии авансцены и без ступеньки на верхнем крае —
