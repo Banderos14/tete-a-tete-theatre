@@ -48,7 +48,7 @@ describe('рассылка анонсирует ровно то, что в Аф�
       expect(req.drafts[lang].text).toContain('/#/?show=funtik');
     }
     expect(req.drafts.RU.html).toContain('Сеансы');
-    expect(req.drafts.RU.text).toContain('— 13 Дек 2026 · 15:00');
+    expect(req.drafts.RU.text).toContain('— 13 Дек 2026 · 18:00');
     expect(req.drafts.RU.text).toContain('— 20 Дек 2026 · 18:00');
     expect(req.drafts.FR.html).toContain('Séances');
     expect(() => validateNewsletterRequest(req as unknown as Record<string, unknown>)).not.toThrow();

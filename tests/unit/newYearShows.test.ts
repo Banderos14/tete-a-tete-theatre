@@ -122,7 +122,6 @@ const ms  = (iso: string) => new Date(iso).getTime();
 
 const FUNTIK_SESSIONS = [
   ['funtik-2026-12-12-1800', '12', 'Дек', '2026', '18:00', '2026-12-12T17:00:00Z'],
-  ['funtik-2026-12-13-1500', '13', 'Дек', '2026', '15:00', '2026-12-13T14:00:00Z'],
   ['funtik-2026-12-13-1800', '13', 'Дек', '2026', '18:00', '2026-12-13T17:00:00Z'],
   ['funtik-2026-12-19-1800', '19', 'Дек', '2026', '18:00', '2026-12-19T17:00:00Z'],
   ['funtik-2026-12-20-1500', '20', 'Дек', '2026', '15:00', '2026-12-20T14:00:00Z'],
@@ -138,7 +137,7 @@ const SLADOSTI_SESSIONS = [
 ] as const;
 
 const F1318 = 'funtik-2026-12-13-1800';
-const F1315 = 'funtik-2026-12-13-1500';
+const F1212 = 'funtik-2026-12-12-1800';
 const S0110 = 'sladosti-2027-01-10-1100';
 
 type Items = Array<{ ticketType: string; quantity: number }>;
@@ -362,7 +361,7 @@ describe('сервер: бронь пакета', () => {
   });
 
   it('пакет «ребёнок с подарком» — одно место; «взрослый без подарка» — одно место, 0 подарков', async () => {
-    const r = await createBooking(request(F1315, [
+    const r = await createBooking(request(F1212, [
       { ticketType: 'funtik_std_child', quantity: 1 }, { ticketType: 'funtik_std_adult', quantity: 1 },
     ]));
     expect(booking(r.bookingId)).toMatchObject({ seatsCount: 2, totalAmount: 105, giftsCount: 1, adultsCount: 1, childrenCount: 1 });
@@ -390,10 +389,10 @@ describe('сервер: бронь пакета', () => {
     expect(err.reason).toBe('capacity_exceeded');
     const av = await readShowAvailability();
     expect(av[F1318]).toMatchObject({ capacity: 50, sold: 50, remaining: 0 });
-    // Соседний сеанс того же дня (15:00) не тронут — вместимость независимая.
-    expect(av[F1315]).toMatchObject({ capacity: 50, sold: 0, remaining: 50 });
-    const ok = await createBooking(request(F1315, [{ ticketType: 'funtik_std_adult', quantity: 1 }], {}, 'u-51'));
-    expect(booking(ok.bookingId).showId).toBe(F1315);
+    // Другой сеанс не тронут — вместимость независимая.
+    expect(av[F1212]).toMatchObject({ capacity: 50, sold: 0, remaining: 50 });
+    const ok = await createBooking(request(F1212, [{ ticketType: 'funtik_std_adult', quantity: 1 }], {}, 'u-51'));
+    expect(booking(ok.bookingId).showId).toBe(F1212);
   });
 
   it('пакеты не продаются сверх остатка: 3 места осталось — пакет на 4 места отклоняется', async () => {
@@ -412,8 +411,8 @@ describe('сервер: бронь пакета', () => {
   });
 
   it('прошедший сеанс купить нельзя, даже если следующие ещё впереди', async () => {
-    vi.setSystemTime(new Date('2026-12-13T14:30:00Z')); // 15:30 в Ницце — сеанс 15:00 начался
-    const err = await refusal(createBooking(request(F1315, [{ ticketType: 'funtik_std_1a1c', quantity: 1 }])));
+    vi.setSystemTime(new Date('2026-12-12T17:30:00Z')); // 18:30 в Ницце — сеанс 12.12 18:00 начался
+    const err = await refusal(createBooking(request(F1212, [{ ticketType: 'funtik_std_1a1c', quantity: 1 }])));
     expect(err.reason).toBe('show_started');
     const ok = await createBooking(request(F1318, [{ ticketType: 'funtik_std_1a1c', quantity: 1 }]));
     expect(ok.totalAmount).toBe(100);
@@ -545,19 +544,19 @@ describe('проход: билет только на свой сеанс', () =>
     return r.ticketCode;
   }
 
-  it('билет 13.12 15:00 на сеансе 18:00 того же дня — wrong_show; на своём — проход; повтор — already_attended', async () => {
-    const code = await paidBooking(F1315);
+  it('билет на сеанс 12.12 на сеансе 13.12 — wrong_show; на своём — проход; повтор — already_attended', async () => {
+    const code = await paidBooking(F1212);
     const wrong = await refusal(checkinTicket({ adminUid: 'a', ticketCode: code, action: 'mark_attended', showId: F1318 }));
     expect(wrong.reason).toBe('wrong_show');
     const inspect = await checkinTicket({ adminUid: 'a', ticketCode: code, action: 'inspect', showId: F1318 });
     expect(inspect.booking.wrongShow).toBe(true);
 
-    const ok = await checkinTicket({ adminUid: 'a', ticketCode: code, action: 'mark_attended', showId: F1315 });
+    const ok = await checkinTicket({ adminUid: 'a', ticketCode: code, action: 'mark_attended', showId: F1212 });
     expect(ok.booking.status).toBe('attended');
     expect(ok.booking.giftsCount).toBe(1);
     expect(ok.booking.ticketTypeLabel).toBe('Стандартный тариф: Взрослый + ребёнок, 1 подарок');
 
-    const again = await refusal(checkinTicket({ adminUid: 'a', ticketCode: code, action: 'mark_attended', showId: F1315 }));
+    const again = await refusal(checkinTicket({ adminUid: 'a', ticketCode: code, action: 'mark_attended', showId: F1212 }));
     expect(again.reason).toBe('already_attended');
   });
 
@@ -569,9 +568,9 @@ describe('проход: билет только на свой сеанс', () =>
     expect(err.reason).toBe('cancelled');
   });
 
-  it('identity сеанса — его id: другой сеанс «Фунтика» в тот же день — чужой', () => {
-    const b = { showId: F1315, showDate: '13 Дек 2026', showTime: '15:00' };
-    expect(isBookingForShow(b, F1315)).toBe(true);
+  it('identity сеанса — его id: другой сеанс «Фунтика» — чужой', () => {
+    const b = { showId: F1212, showDate: '12 Дек 2026', showTime: '18:00' };
+    expect(isBookingForShow(b, F1212)).toBe(true);
     expect(isBookingForShow(b, F1318)).toBe(false);
   });
 
@@ -579,7 +578,6 @@ describe('проход: билет только на свой сеанс', () =>
     const labels = checkinShowOptions().filter(o => productionIdOf(o.id) === 'funtik').map(o => o.label);
     expect(labels).toEqual([
       '12 Дек 2026 · 18:00 — Фунтик: Новогодний переполох',
-      '13 Дек 2026 · 15:00 — Фунтик: Новогодний переполох',
       '13 Дек 2026 · 18:00 — Фунтик: Новогодний переполох',
       '19 Дек 2026 · 18:00 — Фунтик: Новогодний переполох',
       '20 Дек 2026 · 15:00 — Фунтик: Новогодний переполох',
@@ -596,7 +594,7 @@ describe('сайт: одна карточка на постановку, сеа�
     const now = ms('2026-11-09T10:00:00Z');
     const cards = afishaShows(now).filter(s => ['funtik', 'sladosti'].includes(s.productionId)).map(s => s.id);
     expect(cards).toEqual(['funtik-2026-12-12-1800', 'sladosti-2026-12-13-1100']);
-    // После 13.12 15:00 ближайший сеанс «Фунтика» — 13.12 18:00.
+    // После 12.12 ближайший сеанс «Фунтика» — 13.12 18:00.
     expect(afishaShows(ms('2026-12-13T14:30:00Z')).find(s => s.productionId === 'funtik')!.id).toBe(F1318);
   });
 
@@ -611,17 +609,17 @@ describe('сайт: одна карточка на постановку, сеа�
     expect(productionSessions('sladosti')).toHaveLength(3);
   });
 
-  it('карточка Афиши «Фунтика»: афиша, 4+ и «+ ещё 6 сеансов»; FR тоже', () => {
+  it('карточка Афиши «Фунтика»: афиша, 4+ и «+ ещё 5 сеансов»; FR тоже', () => {
     const render = (lang: 'RU' | 'FR') => renderToStaticMarkup(createElement(
       LangContext.Provider, { value: { lang, t: lang === 'FR' ? FR : RU } },
       createElement(AfishaSlider, { onCardClick: () => {} }),
     ));
     const ru = render('RU');
-    expect(ru).toContain(RU.afisha.moreSessions(6));
-    expect(RU.afisha.moreSessions(6)).toBe('+ ещё 6 сеансов');
+    expect(ru).toContain(RU.afisha.moreSessions(5));
+    expect(RU.afisha.moreSessions(5)).toBe('+ ещё 5 сеансов');
     expect(RU.afisha.moreSessions(2)).toBe('+ ещё 2 сеанса');
     expect(ru).toContain(RU.afisha.moreSessions(2)); // «Страна сладостей»: 3 сеанса
-    expect(render('FR')).toContain('+ 6 autres séances');
+    expect(render('FR')).toContain('+ 5 autres séances');
     // Одна карточка на постановку в наборе (набор повторяется для бесконечной ленты).
     const titles = ru.split('«Фунтик: Новогодний переполох»').length - 1;
     // NOW = 9 ноября (фиксированное время теста): «Красная Шапочка» ещё в Афише.
