@@ -168,6 +168,23 @@
   @include mixins.mobile { display: none; }
 }
 
+// Тумблер высокого контраста стоит рядом с темой. «Включено» видно не только по цвету:
+// заливка жёлтым и тёмная иконка.
+.contrastToggle {
+  &[aria-checked='true'] {
+    background: #ffd400;
+    border-color: #fff;
+    color: #000;
+  }
+
+  // На светлой теме жёлтая заливка на белом теряется — инвертируем в чёрную.
+  :global([data-theme='light']) &[aria-checked='true'] {
+    background: #000;
+    border-color: #000;
+    color: #fff;
+  }
+}
+
 .signInBtn {
   font-size: 11px;
   letter-spacing: 0.1em;
@@ -419,6 +436,11 @@
   border-bottom: 1px solid var(--line);
 }
 
+// Строка с одним тумблером (высокий контраст): прижата вправо, под тумблером темы.
+.menuControlsRowEnd {
+  justify-content: flex-end;
+}
+
 .menuLangSwitch {
   display: inline-flex;
   flex: 0 0 auto;
@@ -553,5 +575,13 @@
     height: 100%;
     object-fit: cover;
     display: block;
+  }
+}
+
+// Высокий контраст: активная кнопка языка лежит на красной заливке — текст всегда белый
+// (на светлой теме --fg чёрный и давал бы ~3:1).
+:global(html[data-contrast='high']) {
+  .active {
+    color: #fff !important;
   }
 }

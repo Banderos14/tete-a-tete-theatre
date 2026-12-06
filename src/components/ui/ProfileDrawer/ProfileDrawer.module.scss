@@ -193,7 +193,7 @@
 
 .sidebarEmail {
   font-size: 11px;
-  color: #d9a89a;
+  color: var(--drawer-cream-dim, #d9a89a);
   font-family: var(--font-mono);
   white-space: nowrap;
   overflow: hidden;
@@ -207,7 +207,7 @@
   font-size: 9px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: #b07a6c;
+  color: var(--drawer-cream-dim, #b07a6c);
   font-family: var(--font-mono);
 }
 
@@ -220,7 +220,7 @@
   border-radius: 8px;
   padding: 5px 10px;
   font-size: 10px;
-  color: #d9a89a;
+  color: var(--drawer-cream-dim, #d9a89a);
   font-family: var(--font-mono);
   letter-spacing: 0.04em;
   text-align: left;
@@ -309,7 +309,7 @@
   padding: 9px 18px;
   border-left: 2px solid transparent;
   font-size: 13px;
-  color: #9c938a;
+  color: var(--ui-muted, #9c938a);
   font-family: var(--font-body);
   transition: border-left-color 0.15s ease, color 0.15s ease;
   text-align: left;
@@ -414,7 +414,7 @@
   font-size: 11px;
   letter-spacing: 0.15em;
   text-transform: uppercase;
-  color: #6e675f;
+  color: var(--ui-muted-deep, #6e675f);
   font-family: var(--font-mono);
   text-align: left;
   transition: color 0.2s ease;
@@ -506,7 +506,7 @@
   margin-top: 2px;
   font-family: var(--font-mono);
   font-size: 11px;
-  color: #d9a89a;
+  color: var(--drawer-cream-dim, #d9a89a);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -718,7 +718,7 @@
   justify-content: center;
   gap: 10px;
   padding: 12px 16px;
-  background: #1877f2;
+  background: var(--drawer-fb-bg, #1877f2);
   color: #fff;
   border-radius: var(--radius-sm);
   font-size: 13px;
@@ -866,7 +866,7 @@
 
 .savedStatus {
   font-size: 12px;
-  color: #6e675f;
+  color: var(--ui-muted-deep, #6e675f);
   font-family: var(--font-mono);
   letter-spacing: 0.02em;
 }
@@ -892,7 +892,7 @@
   font-size: 10px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: #6e675f;
+  color: var(--ui-muted-deep, #6e675f);
   font-family: var(--font-mono);
 }
 
@@ -920,7 +920,7 @@
   font-size: 10px;
   letter-spacing: 0.06em;
   text-transform: none;
-  color: #6e675f;
+  color: var(--ui-muted-deep, #6e675f);
 }
 
 .providerLabel {
@@ -928,7 +928,7 @@
   align-items: center;
   gap: 4px;
   font-size: 10px;
-  color: #6e675f;
+  color: var(--ui-muted-deep, #6e675f);
   font-family: var(--font-mono);
 }
 
@@ -960,7 +960,7 @@
   border-radius: var(--radius-sm);
   padding: 13px 18px;
   font-size: 14px;
-  color: #9c938a;
+  color: var(--ui-muted, #9c938a);
   font-family: var(--font-mono);
   min-height: 48px;
   display: flex;
@@ -1005,7 +1005,7 @@
 }
 
 .birthdayIcon {
-  color: #9c938a;
+  color: var(--ui-muted, #9c938a);
   flex-shrink: 0;
 }
 
@@ -1109,7 +1109,7 @@
   font-size: 11px;
   letter-spacing: 1.5px;
   text-transform: uppercase;
-  color: #9c938a;
+  color: var(--ui-muted, #9c938a);
   font-family: var(--font-mono);
   flex-shrink: 0;
 }
@@ -1137,7 +1137,7 @@
 
 .visitCaption {
   font-size: 12px;
-  color: #9c938a;
+  color: var(--ui-muted, #9c938a);
   line-height: 1.5;
   margin: 0;
 }
@@ -1199,7 +1199,7 @@
   font-size: 10px;
   letter-spacing: 1.5px;
   text-transform: uppercase;
-  color: #d9a89a;
+  color: var(--drawer-cream-dim, #d9a89a);
   text-align: center;
   line-height: 1.5;
   margin-bottom: 8px;
@@ -1211,7 +1211,7 @@
 }
 
 .bookingStubMonthAmber { color: #cdb27a; }
-.bookingStubMonthGrey  { color: #6e675f; }
+.bookingStubMonthGrey  { color: var(--ui-muted-deep, #6e675f); }
 
 .bookingStubBarcode {
   display: flex;
@@ -1281,16 +1281,16 @@
 
 .bookingCompositionLine {
   font-size: 12px;
-  color: #9c938a;
+  color: var(--ui-muted, #9c938a);
   line-height: 1.4;
 }
 
 .bookingCompositionSep {
-  color: #6e675f;
+  color: var(--ui-muted-deep, #6e675f);
 }
 
 .bookingCompositionAmount {
-  color: #9c938a;
+  color: var(--ui-muted, #9c938a);
 }
 
 .bookingCardRow3 {
@@ -1305,7 +1305,7 @@
   font-family: var(--font-mono);
   font-size: 13px;
   letter-spacing: 2px;
-  color: #6e675f;
+  color: var(--ui-muted-deep, #6e675f);
 }
 
 .bookingActionText {
@@ -1316,7 +1316,7 @@
   white-space: nowrap;
 }
 
-.bookingActionMuted { color: #9c938a; }
+.bookingActionMuted { color: var(--ui-muted, #9c938a); }
 .bookingActionAmber { color: #cdb27a; }
 
 .countdownHours {
@@ -1573,7 +1573,7 @@
 
 .attendedRowMeta {
   font-size: 11px;
-  color: #9c938a;
+  color: var(--ui-muted, #9c938a);
   line-height: 1.4;
   margin: 0;
 }
@@ -1864,7 +1864,7 @@
   font-size: 10px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #9c938a;
+  color: var(--ui-muted, #9c938a);
   font-family: var(--font-mono);
   text-align: center;
 }
@@ -1873,7 +1873,7 @@
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #9c938a;
+  color: var(--ui-muted, #9c938a);
   font-family: var(--font-mono);
   text-align: center;
 }
@@ -1900,7 +1900,7 @@
 
 .mobileLoyaltyRemaining {
   font-size: 10px;
-  color: #9c938a;
+  color: var(--ui-muted, #9c938a);
   font-family: var(--font-mono);
   line-height: 1.4;
   text-align: center;
@@ -2082,7 +2082,7 @@
   font-size: 12px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #6e675f;
+  color: var(--ui-muted-deep, #6e675f);
   font-family: var(--font-mono);
   transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
   margin-top: 8px;
@@ -2244,5 +2244,27 @@
   .logoutBtn,
   .settingsLogoutBtn {
     color: var(--fg-mute);
+  }
+}
+
+// Высокий контраст: красный акцент #b80000 годится для заливок, но не для ТЕКСТА
+// на чёрном (1.9–2.9:1). Активная вкладка, активный мессенджер и счётчик
+// лояльности берут цвет акцентного текста (жёлтый на тёмной теме).
+:global(html[data-contrast='high']) {
+  .mobileTabActive,
+  .contactMessengerBtnActive {
+    color: var(--accent-text);
+  }
+
+  // Счётчик лежит на бордовой плашке, которая тёмная в обеих темах.
+  .mobileLoyaltyCount {
+    color: #ffd400;
+  }
+}
+
+// Высокий контраст на светлой теме: янтарные акценты ниже 7:1 → тёмно-коричневый.
+:global(html[data-contrast='high'][data-theme='light']) {
+  .attendedRowRepeat {
+    color: #5c3b00;
   }
 }

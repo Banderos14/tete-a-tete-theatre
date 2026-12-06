@@ -1,6 +1,7 @@
 // Примитивы формы кабинета: обёртки поля с лейблом и ошибкой плюс переключатель.
 // Собственной логики не несут — только разметка, общая для всех разделов.
 
+import { useId } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { IconLock, IconBrandInstagram } from '@tabler/icons-react';
 import type { T } from '../../../i18n/translations';
@@ -99,16 +100,23 @@ export function InstagramField({ t, htmlFor, value, onChange, normalized, valid,
 }
 
 export function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  // Переключатель — span, а не input: <label> сам его не называет. Имя даём явно.
+  const labelId = useId();
   return (
     <label className={styles.toggle}>
-      <span>{label}</span>
+      <span id={labelId}>{label}</span>
       <span
         className={`${styles.toggleTrack} ${checked ? styles.toggleOn : ''}`}
         onClick={() => onChange(!checked)}
         role="switch"
         aria-checked={checked}
+        aria-labelledby={labelId}
         tabIndex={0}
-        onKeyDown={e => { if (e.key === ' ' || e.key === 'Enter') onChange(!checked); }}
+        onKeyDown={e => {
+          if (e.key !== ' ' && e.key !== 'Enter') return;
+          e.preventDefault(); // Space иначе прокручивает окно кабинета
+          onChange(!checked);
+        }}
       >
         <span className={styles.toggleThumb} />
       </span>

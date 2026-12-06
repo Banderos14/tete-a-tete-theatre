@@ -1,5 +1,32 @@
 @use '../../../../styles/mixins';
 
+// Пауза автопрокрутки: невидима, пока на неё не попали Tab'ом (как sr-only, но с видимым фокусом).
+.pauseBtn {
+  position: absolute;
+  top: 8px;
+  left: 16px;
+  z-index: 2;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+
+  &:focus-visible {
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+    padding: 10px 16px;
+    background: var(--accent);
+    color: #fff;
+    border-radius: var(--radius-xs);
+    font-size: 14px;
+  }
+}
+
 .sliderWrap {
   --card-w: clamp(240px, 28vw, 340px);
 
@@ -344,4 +371,29 @@
   color: #fff;
   font-size: 11px;
   border-radius: var(--radius-xs);
+}
+
+// Высокий контраст: текст карточки лежит прямо на постере, читаемость зависит от
+// картинки. Затемнение под текстом усиливается, чтобы белый текст держал ≥ 7:1
+// на любом постере (в обеих темах: затемнение карточки не зависит от темы).
+:global(html[data-contrast='high']) {
+  .overlay {
+    background: linear-gradient(
+      to top,
+      rgba(0, 0, 0, 0.96) 0%,
+      rgba(0, 0, 0, 0.88) 45%,
+      rgba(0, 0, 0, 0.6) 100%
+    );
+  }
+
+  .showTitle,
+  .showAuthor,
+  .day,
+  .month,
+  .time,
+  .hintText,
+  .hintArrow,
+  .moreSessions {
+    color: #fff;
+  }
 }

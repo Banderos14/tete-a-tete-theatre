@@ -109,6 +109,9 @@ export const FR: T = {
   footer: {
     copyright: '© 2026 TÊT-À-TÊT · Théâtre russophone à Nice',
     backTop:   'Haut de page',
+    legal:     'Mentions légales',
+    privacy:   'Politique de confidentialité',
+    terms:     'CGV',
   },
   auth: {
     headerBtn:       'Connexion',
@@ -441,5 +444,11 @@ export const FR: T = {
     'Окт': 'Octobre',
     'Ноя': 'Novembre',
     'Дек': 'Décembre',
+  },
+  a11y: {
+    skipLink: 'Aller au contenu',
+    contrast: 'Contraste élevé',
+    on: 'activé',
+    off: 'désactivé',
   },
 };

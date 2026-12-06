@@ -21,10 +21,10 @@ export function Socials({ theme }: Props) {
   const { t } = useLang();
 
   return (
-    <section className={styles.section} id="instagram">
+    <section className={styles.section} id="instagram" aria-labelledby="instagram-title">
       <div className="section-head reveal">
         <div className="num">{t.socials.num}</div>
-        <h2>{t.socials.title} <span className="it">{t.socials.titleIt}</span></h2>
+        <h2 id="instagram-title">{t.socials.title} <span className="it">{t.socials.titleIt}</span></h2>
         <div className="meta">@teteatete<br />NICE</div>
       </div>
 

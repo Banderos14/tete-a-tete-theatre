@@ -41,7 +41,7 @@ export function ProfileSidebar({
       <div className={styles.sidebarTop}>
         <div className={styles.avatar}>
           {photoURL
-            ? <img src={photoURL} alt={headerName} referrerPolicy="no-referrer" />
+            ? <img src={photoURL} alt="" referrerPolicy="no-referrer" />
             : <span>{getInitials(headerName)}</span>
           }
         </div>
@@ -67,12 +67,14 @@ export function ProfileSidebar({
       </div>
 
       {/* Nav */}
-      <nav className={styles.sidebarNav}>
+      <nav className={styles.sidebarNav} aria-label={t.profile.title}>
         {navItems.map(item => (
           <button
             key={item.id}
             type="button"
             className={`${styles.navItem} ${activeSection === item.id ? styles.navItemActive : ''}`}
+            // Скринридер должен знать, какой раздел открыт сейчас.
+            aria-current={activeSection === item.id ? 'true' : undefined}
             onClick={() => onSelectSection(item.id)}
           >
             <span className={styles.navLabel}>{item.label}</span>

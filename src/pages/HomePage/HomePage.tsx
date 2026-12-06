@@ -9,6 +9,7 @@ import { Repertoire }    from './sections/Repertoire';
 import { Team }          from './sections/Team';
 import { Contacts }      from './sections/Contacts';
 import { Footer }        from './sections/Footer';
+import { translations } from '../../i18n/translations';
 import type { Lang } from '../../i18n/translations';
 import type { IntroState, Show, Theme, TicketTypeId } from '../../types';
 
@@ -27,7 +28,20 @@ export function HomePage({
 }) {
   return (
     <>
-      <div className="grain" />
+      {/* Skip-link. Не href="#main": под HashRouter это сменило бы маршрут на /main. */}
+      <a
+        className="skip-link"
+        href="#main"
+        onClick={e => {
+          e.preventDefault();
+          const main = document.getElementById('main');
+          main?.focus();
+          main?.scrollIntoView();
+        }}
+      >
+        {translations[lang].a11y.skipLink}
+      </a>
+      <div className="grain" aria-hidden="true" />
       <CurtainIntro state={introState} speed={introSpeed} />
       <Header
         theme={theme} lang={lang}
@@ -38,7 +52,7 @@ export function HomePage({
       />
       {/* <main> — единственный main-лендмарк страницы: без него скринридер
           не может перейти сразу к содержимому мимо шапки и навигации. */}
-      <main id="main">
+      <main id="main" tabIndex={-1} style={{ outline: 'none' }}>
         <Hero />
         <Marquee />
         <Afisha onBook={onBook} />

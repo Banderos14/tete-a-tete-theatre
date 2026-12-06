@@ -22,6 +22,7 @@ const TicketCheckPage = lazy(() => import('../pages/TicketCheckPage').then(m => 
 const NotFoundPage    = lazy(() => import('../pages/NotFoundPage').then(m => ({ default: m.NotFoundPage })));
 // Публичный билет из письма — открывается без входа (см. TicketPage).
 const TicketPage      = lazy(() => import('../pages/TicketPage').then(m => ({ default: m.TicketPage })));
+const LegalPage       = lazy(() => import('../pages/LegalPage').then(m => ({ default: m.LegalPage })));
 const AuthModal       = lazy(() => import('../components/ui/AuthModal').then(m => ({ default: m.AuthModal })));
 const ProfileDrawer   = lazy(() => import('../components/ui/ProfileDrawer').then(m => ({ default: m.ProfileDrawer })));
 const BookingModal    = lazy(() => import('../components/ui/BookingModal').then(m => ({ default: m.BookingModal })));
@@ -185,6 +186,11 @@ export default function App() {
           <Route path="/ticket" element={
             <ErrorBoundary label="TicketPage" fallback={<RouteErrorScreen />}>
               <Suspense fallback={null}><TicketPage /></Suspense>
+            </ErrorBoundary>
+          } />
+          <Route path="/legal/:doc" element={
+            <ErrorBoundary label="LegalPage" fallback={<RouteErrorScreen />}>
+              <Suspense fallback={null}><LegalPage /></Suspense>
             </ErrorBoundary>
           } />
           {/* Неизвестный адрес: человеческая страница вместо белого экрана. */}

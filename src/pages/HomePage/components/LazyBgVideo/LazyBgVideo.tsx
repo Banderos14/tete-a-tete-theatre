@@ -44,20 +44,25 @@ const ROOT_MARGIN =
 export function LazyBgVideo({ className, poster, sources, style }: Props) {
   const { ref, isIntersecting, hasBeenInView } = useInView<HTMLVideoElement>(ROOT_MARGIN);
   const [videoPlaying, setVideoPlaying] = useState(false);
+  // «Уменьшить движение» в системе: фоновое видео не запускается (WCAG 2.2.2, 2.3.3),
+  // вместо него остаётся постер. Заодно не качаем файлы, которые не проиграем.
+  const [reduceMotion] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || reduceMotion) return;
     if (isIntersecting) el.play().catch(() => {});
     else el.pause();
-  }, [isIntersecting, ref]);
+  }, [isIntersecting, ref, reduceMotion]);
 
   return (
     <>
       <video
         ref={ref}
         className={className}
-        autoPlay
+        autoPlay={!reduceMotion}
         muted
         loop
         playsInline
@@ -67,7 +72,7 @@ export function LazyBgVideo({ className, poster, sources, style }: Props) {
         aria-hidden="true"
         onPlaying={() => setVideoPlaying(true)}
       >
-        {hasBeenInView && sources.map(s => <source key={s.src} src={s.src} type={s.type} />)}
+        {hasBeenInView && !reduceMotion && sources.map(s => <source key={s.src} src={s.src} type={s.type} />)}
       </video>
       {!videoPlaying && (
         <img

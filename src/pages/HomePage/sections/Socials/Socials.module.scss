@@ -201,3 +201,10 @@
   text-transform: uppercase;
   z-index: 2;
 }
+
+// Высокий контраст: красный акцент текста → акцентный цвет текста.
+:global(html[data-contrast='high']) {
+  .it {
+    color: var(--accent-text);
+  }
+}

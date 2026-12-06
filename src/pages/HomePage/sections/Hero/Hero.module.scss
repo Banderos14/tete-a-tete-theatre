@@ -601,3 +601,14 @@ $stage-ease: cubic-bezier(.37, 0, .63, 1);
     box-shadow: 0 0 10px rgba(184, 0, 0, 0.4);
   }
 }
+
+// Высокий контраст: красный акцент #b80000 на чёрном даёт всего ~3:1 — для ТЕКСТА
+// берём акцентный цвет текста (жёлтый на тёмной теме, тёмно-красный на светлой).
+:global(html[data-contrast='high']) {
+  .accentLetter,
+  .subAccent,
+  .sep,
+  .dot {
+    color: var(--accent-text);
+  }
+}

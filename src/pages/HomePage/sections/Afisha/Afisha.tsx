@@ -18,10 +18,10 @@ export function Afisha({ onBook }: Props) {
   const handleClose     = useCallback(() => setActiveShow(null), []);
 
   return (
-    <section className={styles.afisha} id="afisha">
+    <section className={styles.afisha} id="afisha" aria-labelledby="afisha-title">
       <div className="section-head reveal">
         <div className="num">{t.afisha.num}</div>
-        <h2>{t.afisha.title} <span className="it">{t.afisha.titleIt}</span></h2>
+        <h2 id="afisha-title">{t.afisha.title} <span className="it">{t.afisha.titleIt}</span></h2>
         <div className="meta">{metaLine1}<br />{metaLine2}</div>
       </div>
 

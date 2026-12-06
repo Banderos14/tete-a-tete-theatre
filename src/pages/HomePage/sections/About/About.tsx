@@ -26,10 +26,10 @@ export function About() {
   );
 
   return (
-    <section className={styles.about} id="about">
+    <section className={styles.about} id="about" aria-labelledby="about-title">
       <div className="section-head reveal">
         <div className="num">{t.about.num}</div>
-        <h2>{t.about.title} <span className="it">{t.about.titleIt}</span></h2>
+        <h2 id="about-title">{t.about.title} <span className="it">{t.about.titleIt}</span></h2>
         <div className="meta">{metaLine1}<br />{metaLine2}</div>
       </div>
 

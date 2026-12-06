@@ -390,7 +390,8 @@ export function BookingModal({ show, initialTicketType, onClose, onOpenTickets }
       className={styles.overlay}
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div ref={modalRef} className={styles.modal} role="dialog" aria-modal="true">
+      <div ref={modalRef} className={styles.modal} role="dialog" aria-modal="true"
+           aria-label={lang === 'FR' ? 'Réservation de billets' : 'Бронирование билетов'}>
 
         <button className={styles.closeBtn} onClick={onClose} aria-label={lang === 'FR' ? 'Fermer' : 'Закрыть'}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">

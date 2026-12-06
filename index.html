@@ -56,6 +56,19 @@
       html,body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
     </style>
 
+    <!-- Режим высокого контраста: если посетитель включил тумблер, атрибут ставится на <html>
+         до первой отрисовки (без мерцания). Ключ localStorage — 'contrast', см.
+         src/utils/a11yPrefs.ts. По умолчанию режим выключен. -->
+    <script>
+      (function () {
+        try {
+          if (localStorage.getItem('contrast') === 'high') {
+            document.documentElement.setAttribute('data-contrast', 'high');
+          }
+        } catch (e) {}
+      })();
+    </script>
+
     <meta name="description" content="Театр ТЕТ-А-ТЕТ в Ницце. Афиша спектаклей, онлайн-бронирование билетов, новости театра и мероприятия для зрителей во Франции." />
     <link rel="canonical" href="https://www.theatre-teteatete.fr/" />
 
@@ -143,6 +156,10 @@
     <meta name="ga-measurement-id" content="G-LPLQXLMV7D" />
   </head>
   <body>
+    <noscript>
+      Для работы сайта нужен JavaScript. Включите его в настройках браузера. /
+      Ce site nécessite JavaScript. Veuillez l’activer dans votre navigateur.
+    </noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

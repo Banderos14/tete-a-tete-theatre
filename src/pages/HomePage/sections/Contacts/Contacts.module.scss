@@ -42,7 +42,7 @@
 .label {
   @include mixins.mono(10px, 2px);
   text-transform: uppercase;
-  color: #9c938a;
+  color: var(--ui-muted, #9c938a);
   margin-bottom: 10px;
 }
 
@@ -101,19 +101,19 @@
   display: flex;
   align-items: center;
   font-size: 14px;
-  color: #9c938a;
+  color: var(--ui-muted, #9c938a);
   margin-top: 8px;
 }
 
 .hoursBlock {
   font-size: 14px;
-  color: #9c938a;
+  color: var(--ui-muted, #9c938a);
   line-height: 1.8;
 }
 
 .emailLink {
   font-size: 14px;
-  color: #9c938a;
+  color: var(--ui-muted, #9c938a);
   overflow-wrap: anywhere;
   word-break: break-word;
   transition: color 0.25s ease;
@@ -198,7 +198,7 @@
   justify-content: center;
   width: 40px;
   height: 40px;
-  color: #9c938a;
+  color: var(--ui-muted, #9c938a);
   transition: color 0.2s ease;
 
   @media (hover: hover) and (pointer: fine) {
@@ -262,7 +262,7 @@
 .mapAddr {
   font-size: 10px;
   letter-spacing: 1.5px;
-  color: #9c938a;
+  color: var(--ui-muted, #9c938a);
   text-transform: uppercase;
   font-family: var(--font-mono);
   overflow-wrap: anywhere;
@@ -271,7 +271,7 @@
 .mapLink {
   @include mixins.mono(11px, 0.18em);
   text-transform: uppercase;
-  color: #9c938a;
+  color: var(--ui-muted, #9c938a);
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -331,5 +331,13 @@
     @media (hover: hover) and (pointer: fine) {
       &:hover { color: var(--fg); }
     }
+  }
+}
+
+// Высокий контраст: приглушённый серый текст адреса и ссылки → цвет вторичного текста темы.
+:global(html[data-contrast='high']) {
+  .mapAddr,
+  .mapLink {
+    color: var(--fg-mute);
   }
 }

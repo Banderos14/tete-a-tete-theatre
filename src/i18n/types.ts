@@ -386,6 +386,9 @@ export interface T {
   footer: {
     copyright: string;
     backTop: string;
+    legal: string;
+    privacy: string;
+    terms: string;
   };
   // Ограниченный режим продаж (shared/catalog/salesMode.ts): спектакль виден,
   // но новые брони и оплаты временно не принимаются.
@@ -467,4 +470,11 @@ export interface T {
   // русские «Поэзия», «Сен», «Окт».
   showTags: Record<ShowTagKey, string>;
   months: Record<MonthKey, string>;
+  /** Тумблер высокого контраста (кнопка в углу экрана, видна без входа). */
+  a11y: {
+    skipLink: string;
+    contrast: string;
+    on: string;
+    off: string;
+  };
 }

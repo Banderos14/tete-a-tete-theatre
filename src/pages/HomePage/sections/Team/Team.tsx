@@ -105,10 +105,10 @@ export function Team() {
   })).filter(g => g.members.length > 0);
 
   return (
-    <section className={styles.people} id="people">
+    <section className={styles.people} id="people" aria-labelledby="people-title">
       <div className="section-head reveal">
         <div className="num">{t.team.num}</div>
-        <h2>{t.team.title} <span className="it">{t.team.titleIt}</span></h2>
+        <h2 id="people-title">{t.team.title} <span className="it">{t.team.titleIt}</span></h2>
         <div className="meta">{t.team.metaLine1}<br />{t.team.metaLine2}</div>
       </div>
 

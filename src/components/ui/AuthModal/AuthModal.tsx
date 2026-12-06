@@ -102,7 +102,8 @@ export function AuthModal({ open, onClose }: Props) {
       className={`${styles.overlay} ${open ? styles.overlayVisible : ''}`}
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div ref={modalRef} className={`${styles.modal} ${open ? styles.modalVisible : ''}`} role="dialog" aria-modal="true">
+      <div ref={modalRef} className={`${styles.modal} ${open ? styles.modalVisible : ''}`} role="dialog" aria-modal="true"
+           aria-label={tab === 'signIn' ? t.auth.signIn : t.auth.signUp}>
 
         {/* Close */}
         <button className={styles.closeBtn} onClick={onClose} aria-label={lang === 'FR' ? 'Fermer' : 'Закрыть'}>
@@ -156,6 +157,8 @@ export function AuthModal({ open, onClose }: Props) {
             <div className={styles.field}>
               <input
                 id="auth-name"
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? 'auth-error' : undefined}
                 type="text"
                 value={name}
                 onChange={e => setName(e.target.value)}
@@ -171,6 +174,8 @@ export function AuthModal({ open, onClose }: Props) {
           <div className={styles.field}>
             <input
               id="auth-email"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? 'auth-error' : undefined}
               type="email"
               value={email}
               onChange={e => setEmail(e.target.value)}
@@ -190,6 +195,8 @@ export function AuthModal({ open, onClose }: Props) {
             <div className={styles.field}>
               <input
                 id="auth-password"
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? 'auth-error' : undefined}
                 type="password"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
@@ -202,8 +209,9 @@ export function AuthModal({ open, onClose }: Props) {
             </div>
           )}
 
-          {error && <p className={styles.error}>{error}</p>}
-          {info  && <p className={styles.info}>{info}</p>}
+          {/* role="alert": скринридер зачитывает ошибку сразу, без поиска по форме. */}
+          {error && <p id="auth-error" className={styles.error} role="alert">{error}</p>}
+          {info  && <p className={styles.info} role="status">{info}</p>}
 
           {showReset ? (
             <button type="button" className={styles.submitBtn} onClick={handleReset} disabled={loading}>

@@ -40,10 +40,10 @@ export function Contacts() {
   const { t } = useLang();
 
   return (
-    <section className={styles.contacts} id="contacts">
+    <section className={styles.contacts} id="contacts" aria-labelledby="contacts-title">
       <div className="section-head reveal">
         <div className="num">{t.contacts.num}</div>
-        <h2>{t.contacts.title} <span className="it">{t.contacts.titleIt}</span></h2>
+        <h2 id="contacts-title">{t.contacts.title} <span className="it">{t.contacts.titleIt}</span></h2>
         <div className="meta">{t.contacts.metaLine1}<br />{t.contacts.metaLine2}</div>
       </div>
 

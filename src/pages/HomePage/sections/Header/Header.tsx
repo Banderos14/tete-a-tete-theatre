@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useScrollLock } from '../../../../hooks/useScrollLock';
-import { IconChevronRight, IconExternalLink, IconUser } from '@tabler/icons-react';
+import { IconChevronRight, IconContrast, IconExternalLink, IconUser } from '@tabler/icons-react';
+import { useContrastMode } from '../../../../hooks/useA11yPrefs';
 import { useLang } from '../../../../i18n/LangContext';
 import { useAuth } from '../../../../context/AuthContext';
 import { LINKS, LOGO_SRC, LOGO_WIDTH, LOGO_HEIGHT } from '../../../../constants/links';
@@ -28,6 +29,8 @@ function getInitials(name: string | null | undefined): string {
 
 export function Header({ theme, lang, onThemeChange, onLangChange, onAuthOpen, onProfileOpen }: Props) {
   const { t } = useLang();
+  // Тумблер высокого контраста для слабовидящих; состояние общее для десктопа и мобильного меню.
+  const { contrast, toggle: toggleContrast } = useContrastMode();
   const { user } = useAuth();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -75,6 +78,19 @@ export function Header({ theme, lang, onThemeChange, onLangChange, onAuthOpen, o
     setMenuOpen(true);
   }, [activeId]);
 
+  // Escape закрывает мобильное меню — для клавиатуры и скринридера.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeMenu(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [menuOpen, closeMenu]);
+
+  // Подпись кнопки темы называет действие, а не абстрактное «тема» (раньше — «Toggle theme» по-английски).
+  const themeLabel = theme === 'dark'
+    ? (lang === 'FR' ? 'Activer le thème clair' : 'Включить светлую тему')
+    : (lang === 'FR' ? 'Activer le thème sombre' : 'Включить тёмную тему');
+
   function handleNavClick(id: string) {
     closeMenu();
     // 100 ms lets iOS Safari release the scroll lock and restore layout before
@@ -95,7 +111,11 @@ export function Header({ theme, lang, onThemeChange, onLangChange, onAuthOpen, o
         <div className={styles.mobileSpacer} aria-hidden="true" />
 
         {/* Desktop nav left */}
-        <ul className={`${styles.nav} ${styles.left}`}>
+        <ul
+          className={`${styles.nav} ${styles.left}`}
+          role="navigation"
+          aria-label={lang === 'FR' ? 'Navigation principale' : 'Основная навигация'}
+        >
           {navLinks.map(({ label, id }) => (
             <li key={id}>
               <a
@@ -126,6 +146,9 @@ export function Header({ theme, lang, onThemeChange, onLangChange, onAuthOpen, o
                 key={l}
                 className={lang === l ? styles.active : undefined}
                 onClick={() => onLangChange(l)}
+                aria-pressed={lang === l}
+                lang={l.toLowerCase()}
+                aria-label={l === 'FR' ? 'Français' : 'Русский'}
               >
                 {l}
               </button>
@@ -136,7 +159,8 @@ export function Header({ theme, lang, onThemeChange, onLangChange, onAuthOpen, o
           <button
             className={styles.themeToggle}
             onClick={() => onThemeChange(theme === 'dark' ? 'light' : 'dark')}
-            aria-label="Toggle theme"
+            aria-label={themeLabel}
+            title={themeLabel}
           >
             {theme === 'dark' ? (
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -148,6 +172,19 @@ export function Header({ theme, lang, onThemeChange, onLangChange, onAuthOpen, o
                 <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
               </svg>
             )}
+          </button>
+
+          {/* Высокий контраст — desktop only */}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={contrast}
+            aria-label={t.a11y.contrast}
+            title={t.a11y.contrast}
+            className={`${styles.themeToggle} ${styles.contrastToggle}`}
+            onClick={toggleContrast}
+          >
+            <IconContrast size={18} stroke={1.8} aria-hidden="true" />
           </button>
 
           {/* Auth — desktop */}
@@ -193,6 +230,9 @@ export function Header({ theme, lang, onThemeChange, onLangChange, onAuthOpen, o
       <nav
         className={`${styles.mobileMenu} ${menuOpen ? styles.mobileMenuOpen : ''}`}
         aria-label={lang === 'FR' ? 'Menu mobile' : 'Мобильное меню'}
+        // Закрытое меню уезжает за экран, но его кнопки оставались в порядке Tab и
+        // читались скринридером. inert выводит их из обхода, пока меню закрыто.
+        inert={!menuOpen}
       >
         {/* Menu header: logo + close */}
         <div className={styles.menuTop}>
@@ -209,13 +249,13 @@ export function Header({ theme, lang, onThemeChange, onLangChange, onAuthOpen, o
         </div>
 
         {/* Nav links */}
-        <ul className={styles.mobileNav} role="menu">
+        {/* Это список ссылок навигации, а не меню приложения: ARIA-роли меню ломали бы чтение. */}
+        <ul className={styles.mobileNav}>
           {navLinks.map(({ label, id }) => (
             <li key={id} className={navActiveId === id ? styles.mobileNavItemActive : undefined}>
               <button
                 onClick={() => handleNavClick(id)}
-                role="menuitem"
-                tabIndex={menuOpen ? 0 : -1}
+                aria-current={navActiveId === id ? 'true' : undefined}
               >
                 <span>{label}</span>
                 <IconChevronRight size={16} strokeWidth={1.5} />
@@ -228,8 +268,6 @@ export function Header({ theme, lang, onThemeChange, onLangChange, onAuthOpen, o
               target="_blank"
               rel="noopener noreferrer"
               onClick={closeMenu}
-              role="menuitem"
-              tabIndex={menuOpen ? 0 : -1}
             >
               <span className={styles.mobileNavInstagram}>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={styles.mobileNavInstagramIcon}>
@@ -252,6 +290,9 @@ export function Header({ theme, lang, onThemeChange, onLangChange, onAuthOpen, o
                   key={l}
                   className={lang === l ? styles.active : undefined}
                   onClick={() => onLangChange(l)}
+                  aria-pressed={lang === l}
+                  lang={l.toLowerCase()}
+                  aria-label={l === 'FR' ? 'Français' : 'Русский'}
                 >
                   {l}
                 </button>
@@ -261,11 +302,30 @@ export function Header({ theme, lang, onThemeChange, onLangChange, onAuthOpen, o
             <button
               className={styles.menuThemeControl}
               onClick={() => onThemeChange(theme === 'dark' ? 'light' : 'dark')}
-              aria-label="Toggle theme"
+              aria-label={themeLabel}
             >
               <span className={styles.menuThemeLabel}>{t.nav.theme}</span>
               <span
                 className={`${styles.menuThemeSwitch} ${theme === 'light' ? styles.menuThemeSwitchActive : ''}`}
+                aria-hidden="true"
+              >
+                <span className={styles.menuThemeSwitchKnob} />
+              </span>
+            </button>
+          </div>
+
+          {/* Высокий контраст — тот же вид, что у переключателя темы; справа, под ним */}
+          <div className={`${styles.menuControlsRow} ${styles.menuControlsRowEnd}`}>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={contrast}
+              className={styles.menuThemeControl}
+              onClick={toggleContrast}
+            >
+              <span className={styles.menuThemeLabel}>{t.a11y.contrast}</span>
+              <span
+                className={`${styles.menuThemeSwitch} ${contrast ? styles.menuThemeSwitchActive : ''}`}
                 aria-hidden="true"
               >
                 <span className={styles.menuThemeSwitchKnob} />

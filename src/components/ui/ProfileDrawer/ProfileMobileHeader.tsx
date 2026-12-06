@@ -100,6 +100,7 @@ export function ProfileMobileTabBar({ activeTab, onSelect, hasProfileWarning }: 
           key={tab.id}
           type="button"
           className={`${styles.mobileTab} ${activeTab === tab.id ? styles.mobileTabActive : ''}`}
+          aria-current={activeTab === tab.id ? 'true' : undefined}
           onClick={() => onSelect(tab.id)}
         >
           {tab.id === 'profile' ? (

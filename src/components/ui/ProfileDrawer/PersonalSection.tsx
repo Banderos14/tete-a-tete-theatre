@@ -80,7 +80,13 @@ export function PersonalSection({
           }}
           role="button"
           tabIndex={0}
-          aria-label={isFR ? 'Choisir une date de naissance' : 'Выбрать дату рождения'}
+          // aria-label перекрывает видимый текст, поэтому значение дописываем сюда: иначе
+          // скринридер не прочитает выбранную дату.
+          aria-label={`${isFR ? 'Date de naissance' : 'Дата рождения'}: ${
+            form.birthday
+              ? formatBirthdayDisplay(form.birthday, lang)
+              : (isFR ? 'non renseignée, choisir une date' : 'не указана, выбрать дату')
+          }`}
         >
           <span className={`${styles.birthdayText} ${!form.birthday ? styles.birthdayPlaceholder : ''}`}>
             {form.birthday

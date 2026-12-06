@@ -43,6 +43,11 @@ interface Props {
   onCardClick: (show: Show) => void;
 }
 
+// Системная настройка «уменьшить движение»: автопрокрутка тогда не запускается вовсе.
+const prefersReducedMotion = (): boolean =>
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+  && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 export function AfishaSlider({ onCardClick }: Props) {
   const { lang, t } = useLang();
   // Только предстоящие спектакли (src/data/shows.ts → afishaShows). Момент
@@ -74,6 +79,10 @@ export function AfishaSlider({ onCardClick }: Props) {
   const velocityRef  = useRef(-AUTO_SPEED);
   const loopWidthRef = useRef(0); // ширина одного набора (px); 0 = ещё не измерено
   const isHoveredRef = useRef(false);
+  // Фокус внутри ленты и кнопка паузы тоже останавливают движение (WCAG 2.2.2).
+  const isFocusedRef = useRef(false);
+  const pausedRef    = useRef(false);
+  const [paused, setPaused] = useState(false);
 
   const drag = useRef({
     active:      false,
@@ -160,7 +169,8 @@ export function AfishaSlider({ onCardClick }: Props) {
   // события ниже перезапускают цикл, когда условие снова выполняется.
   useEffect(() => {
     const shouldRun = () =>
-      inViewRef.current && !document.hidden && !isHoveredRef.current && !drag.current.isDragging;
+      inViewRef.current && !document.hidden && !isHoveredRef.current && !drag.current.isDragging
+      && !isFocusedRef.current && !pausedRef.current && !prefersReducedMotion();
 
     const tick = () => {
       if (!shouldRun()) { rafRef.current = 0; return; }
@@ -203,6 +213,19 @@ export function AfishaSlider({ onCardClick }: Props) {
 
   const onMouseEnter = useCallback(() => { isHoveredRef.current = true;  }, []);
   const onMouseLeave = useCallback(() => { isHoveredRef.current = false; startLoopRef.current(); }, []);
+  const onFocusIn    = useCallback(() => { isFocusedRef.current = true; }, []);
+  const onFocusOut   = useCallback((e: React.FocusEvent) => {
+    // Фокус ушёл за пределы ленты — лента снова может ехать.
+    if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+    isFocusedRef.current = false;
+    startLoopRef.current();
+  }, []);
+  const togglePaused = useCallback(() => {
+    const next = !pausedRef.current;
+    pausedRef.current = next;
+    setPaused(next);
+    if (!next) startLoopRef.current();
+  }, []);
 
   const onPointerDown = useCallback((e: React.PointerEvent) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -290,9 +313,16 @@ export function AfishaSlider({ onCardClick }: Props) {
 
   return (
     <div className={`${styles.sliderWrap} reveal`}>
+      {/* Пауза автопрокрутки для клавиатуры и скринридера. Глазом не виден, пока на неё
+          не попали Tab'ом — внешний вид афиши не меняется. */}
+      <button type="button" className={styles.pauseBtn} aria-pressed={paused} onClick={togglePaused}>
+        {lang === 'FR' ? 'Mettre en pause le défilement de l’affiche' : 'Остановить прокрутку афиши'}
+      </button>
       <div
         ref={outerRef}
         className={styles.outer}
+        onFocus={onFocusIn}
+        onBlur={onFocusOut}
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
         onPointerDown={onPointerDown}
@@ -306,6 +336,10 @@ export function AfishaSlider({ onCardClick }: Props) {
             const title  = lang === 'FR' ? (show.titleFR  ?? show.title)  : show.title;
             const author = lang === 'FR' ? (show.authorFR ?? show.author) : show.author;
 
+            // Копии набора нужны только для бесшовной ленты: скринридер и Tab видят
+            // один набор, иначе каждый спектакль читался бы по пять раз.
+            const isCopy = i >= total;
+
             return (
               <div
                 key={i}
@@ -313,8 +347,15 @@ export function AfishaSlider({ onCardClick }: Props) {
                 style={{ background: show.palette }}
                 data-show-idx={String(i)}
                 role="button"
-                tabIndex={0}
-                onKeyDown={ev => ev.key === 'Enter' && onCardClick(show)}
+                tabIndex={isCopy ? -1 : 0}
+                aria-hidden={isCopy || undefined}
+                inert={isCopy}
+                onKeyDown={ev => {
+                  if (ev.key === 'Enter' || ev.key === ' ') {
+                    ev.preventDefault();
+                    onCardClick(show);
+                  }
+                }}
                 aria-label={title}
               >
                 {show.image && (

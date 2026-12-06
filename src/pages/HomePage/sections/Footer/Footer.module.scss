@@ -135,3 +135,36 @@
     border-radius: 14px;
   }
 }
+
+.legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 20px;
+
+  a {
+    @include mixins.mono(10px, 0.14em);
+    text-transform: uppercase;
+    color: var(--fg-mute);
+    text-decoration: none;
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+    transition: color 0.25s ease;
+
+    &:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover { color: var(--accent); }
+    }
+  }
+
+  @include mixins.mobile { gap: 0 14px; }
+}
+
+// Высокий контраст: красная точка-разделитель — это текст, берём акцентный цвет текста.
+:global(html[data-contrast='high']) {
+  .dot {
+    color: var(--accent-text);
+  }
+}

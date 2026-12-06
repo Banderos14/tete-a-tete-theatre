@@ -126,7 +126,7 @@ export function ProfileDrawer({ open, initialSection, onClose }: Props) {
 
   if (open && loading) {
     return (
-      <div className={`${styles.modalWrap} ${styles.modalWrapOpen}`} aria-label={lang === 'FR' ? 'Mon espace' : 'Личный кабинет'} aria-modal>
+      <div className={`${styles.modalWrap} ${styles.modalWrapOpen}`} role="dialog" aria-label={lang === 'FR' ? 'Mon espace' : 'Личный кабинет'} aria-modal="true">
         <div className={styles.modal} onClick={e => e.stopPropagation()}>
           <div className={styles.sidebar}>
             <div className={styles.sidebarTop}>
@@ -160,13 +160,19 @@ export function ProfileDrawer({ open, initialSection, onClose }: Props) {
     >
       {/* Unsaved toast */}
       {warnVisible && (
-        <div className={styles.unsavedToast} onClick={e => e.stopPropagation()}>
+        <div className={styles.unsavedToast} role="alert" onClick={e => e.stopPropagation()}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="13" height="13">
             <path d="M12 9v4M12 17h.01M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
           </svg>
           {t.profile.unsavedWarning}
         </div>
       )}
+
+      {/* Смена раздела: содержимое меняется без перехода страницы, поэтому название
+          нового раздела озвучивается через live-регион. */}
+      <p className="sr-only" role="status" aria-live="polite">
+        {navItems.find(i => i.id === activeSection)?.label ?? ''}
+      </p>
 
       {/* Modal */}
       <form
@@ -296,6 +302,10 @@ export function ProfileDrawer({ open, initialSection, onClose }: Props) {
                   {lang === 'FR' ? 'Enregistré à l\'instant' : 'Сохранено только что'}
                 </span>
               )}
+              {/* Постоянный live-регион: скринридер озвучивает результат сохранения. */}
+              <span className="sr-only" role="status" aria-live="polite">
+                {form.savedMsg ? (lang === 'FR' ? 'Enregistré' : 'Сохранено') : ''}
+              </span>
             </div>
           )}
 

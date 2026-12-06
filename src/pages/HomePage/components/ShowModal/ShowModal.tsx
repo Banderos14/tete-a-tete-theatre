@@ -1,5 +1,6 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useId, useRef } from 'react';
 import { useScrollLock } from '../../../../hooks/useScrollLock';
+import { useModalA11y } from '../../../../hooks/useModalA11y';
 import { createPortal } from 'react-dom';
 import { useLang } from '../../../../i18n/LangContext';
 import type { Show, ShowPhoto } from '../../../../types';
@@ -105,11 +106,16 @@ export function ShowModal({ show, onClose, onBook }: Props) {
   // ещё во время 150мс анимации, без ожидания onClose.
   useScrollLock(!!show && !closing);
 
-  // Клавиатура: ESC + стрелки
+  // Диалог для скринридера и клавиатуры: фокус внутрь, Tab не уходит на фон,
+  // Escape закрывает (его обрабатывает хук), после закрытия фокус возвращается на кнопку.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  useModalA11y(!!show && !closing, handleClose, panelRef);
+
+  // Клавиатура: стрелки (Escape — в useModalA11y)
   useEffect(() => {
     if (!show) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape')     handleClose();
       if (e.key === 'ArrowRight') goTo(activeIdx + 1);
       if (e.key === 'ArrowLeft')  goTo(activeIdx - 1);
     };
@@ -143,6 +149,10 @@ export function ShowModal({ show, onClose, onBook }: Props) {
       onClick={handleClose}
     >
       <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
         className={`${styles.panel} ${closing ? styles.panelOut : ''}`}
         onClick={e => e.stopPropagation()}
       >
@@ -244,7 +254,7 @@ export function ShowModal({ show, onClose, onBook }: Props) {
           {show.age && <div className={styles.ageStamp}>{show.age}</div>}
 
           <div className={styles.author}>{author}</div>
-          <h2 className={styles.title}>{title}</h2>
+          <h2 id={titleId} className={styles.title}>{title}</h2>
           <div className={styles.divider} />
 
           <div className={styles.metaTable}>

@@ -1,5 +1,6 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useId } from 'react';
 import { useScrollLock } from '../../../../hooks/useScrollLock';
+import { useModalA11y } from '../../../../hooks/useModalA11y';
 import { createPortal } from 'react-dom';
 import {
   PUBLISHED_REPERTOIRE, PUBLISHED_SHOWS, isShowPast, productionRepresentative, upcomingSessions,
@@ -94,11 +95,10 @@ function RepertoireModal({ item, onClose, onBook }: ModalProps) {
     return () => { cancelled = true; };
   }, [hasSessionChoice]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  // Фокус-ловушка, Escape и возврат фокуса на карточку, открывшую модалку.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  useModalA11y(true, onClose, panelRef);
 
   useScrollLock(true);
 
@@ -107,7 +107,7 @@ function RepertoireModal({ item, onClose, onBook }: ModalProps) {
       className={styles.modalBackdrop}
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div className={`${styles.modalPanel} ${item.imageFit === 'contain' && item.image ? styles.modalPanelPoster : ''}`} role="dialog" aria-modal="true">
+      <div className={`${styles.modalPanel} ${item.imageFit === 'contain' && item.image ? styles.modalPanelPoster : ''}`} ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <button className={styles.modalClose} onClick={onClose} aria-label={lang === 'FR' ? 'Fermer' : 'Закрыть'}>✕</button>
 
         <div className={`${styles.modalPoster} ${item.imageFit === 'contain' && item.image ? styles.modalPosterContain : ''}`}>
@@ -122,7 +122,7 @@ function RepertoireModal({ item, onClose, onBook }: ModalProps) {
             {item.age && <span className={styles.modalAge}>{item.age}</span>}
           </div>
 
-          <h3 className={styles.modalTitle}>{title}</h3>
+          <h3 id={titleId} className={styles.modalTitle}>{title}</h3>
           <div className={styles.modalAuthor}>{author}</div>
 
           {duration && (
@@ -236,10 +236,10 @@ export function Repertoire({ onBook }: Props) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- ссылка разбирается один раз при загрузке
 
   return (
-    <section className={styles.repertoire} id="repertoire">
+    <section className={styles.repertoire} id="repertoire" aria-labelledby="repertoire-title">
       <div className="section-head reveal">
         <div className="num">{t.repertoire.num}</div>
-        <h2>{t.repertoire.title} <span className="it">{t.repertoire.titleIt}</span></h2>
+        <h2 id="repertoire-title">{t.repertoire.title} <span className="it">{t.repertoire.titleIt}</span></h2>
         <div className="meta">{t.repertoire.metaShows(PUBLISHED_REPERTOIRE.length)}<br />{t.repertoire.metaSeason}</div>
       </div>
 

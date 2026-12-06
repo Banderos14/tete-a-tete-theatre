@@ -310,3 +310,11 @@
   .cardLabel  { color: rgba(245, 241, 234, 0.85); }
   .cardNumber { color: rgba(245, 241, 234, 0.50); }
 }
+
+// Высокий контраст: красные акценты текста → акцентный цвет текста (см. variables.scss).
+:global(html[data-contrast='high']) {
+  .it,
+  .statNum {
+    color: var(--accent-text);
+  }
+}

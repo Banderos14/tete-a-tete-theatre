@@ -715,3 +715,10 @@ $desc-lines:       5;
     }
   }
 }
+
+// Высокий контраст: штамп возраста — красный текст; берём акцентный цвет текста темы.
+:global(html[data-contrast='high']) {
+  .ageStamp {
+    color: var(--accent-text);
+  }
+}

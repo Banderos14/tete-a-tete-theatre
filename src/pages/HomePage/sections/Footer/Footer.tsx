@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { LOGO_SRC, LOGO_WIDTH, LOGO_HEIGHT } from '../../../../constants/links';
 import { useLang } from '../../../../i18n/LangContext';
 import { scrollToSection } from '../../../../utils/smoothScroll';
@@ -19,6 +20,11 @@ export function Footer() {
 
         <div className={styles.center}>
           <div className={styles.meta}>{t.footer.copyright}</div>
+          <nav className={styles.legal} aria-label={t.footer.legal}>
+            <Link to="/legal/mentions-legales">{t.footer.legal}</Link>
+            <Link to="/legal/confidentialite">{t.footer.privacy}</Link>
+            <Link to="/legal/cgv">{t.footer.terms}</Link>
+          </nav>
           <div className={styles.credit}>Design &amp; development — Anton Shyshenko</div>
         </div>
 
