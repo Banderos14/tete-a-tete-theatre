@@ -4,6 +4,7 @@
 // читал роль из Firestore — четыре почти одинаковые копии. Теперь это одно место.
 
 import type { IncomingMessage } from 'node:http';
+import { timingSafeEqual } from 'node:crypto';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getAdminApp } from './firebaseAdmin.js';
@@ -44,7 +45,18 @@ export function requireCronSecret(req: IncomingMessage): void {
   if (!secret) throw unauthorized('Cron access denied');
 
   const authorization = String(req.headers['authorization'] ?? '');
-  if (authorization !== `Bearer ${secret}`) throw unauthorized('Cron access denied');
+  if (!safeEqual(authorization, `Bearer ${secret}`)) throw unauthorized('Cron access denied');
+}
+
+/**
+ * Сравнение секретов за постоянное время: обычное `!==` выходит на первом отличающемся
+ * символе, и по времени ответа секрет можно подобрать посимвольно. Разная длина
+ * отсекается заранее — timingSafeEqual требует равных буферов.
+ */
+export function safeEqual(a: string, b: string): boolean {
+  const left = Buffer.from(a);
+  const right = Buffer.from(b);
+  return left.length === right.length && timingSafeEqual(left, right);
 }
 
 /** Роль пользователя из Firestore. Источник правды для admin-проверок. */

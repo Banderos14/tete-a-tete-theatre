@@ -11,7 +11,8 @@
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import { getAdminApp } from '../shared/firebaseAdmin.js';
-import { ApiError, conflict } from '../shared/errors.js';
+import { ApiError, conflict, tooManyRequests } from '../shared/errors.js';
+import { consumeRateLimit } from '../shared/rateLimit.js';
 import { normalizeIdempotencyKey } from '../shared/idempotency.js';
 import { checkCapacity } from '../../shared/domain/bookingRules.js';
 import {
@@ -33,6 +34,13 @@ import { openCheckoutForBooking } from '../payments/checkout.service.js';
 import { ONLINE_HOLD_BEFORE_SESSION_MS } from '../payments/onlinePayment.js';
 
 // ── Константы оплаты ─────────────────────────────────────────────────────────
+
+// Лимит создания броней на одного пользователя. Без него один аккаунт мог бы циклом
+// занять все места «оплатой на месте» и выжечь дневную квоту писем Resend (100/сутки),
+// после чего настоящие зрители не получали бы билеты. Настоящему зрителю хватает
+// единиц броней в час; повтор того же запроса (Idempotency-Key) тоже считается.
+export const CREATE_BOOKING_LIMIT     = 20;
+export const CREATE_BOOKING_WINDOW_MS = 60 * 60 * 1000;
 
 const PAYMENT_REF_PREFIX   = 'TETEATETE';
 const PAYMENT_EXPIRY_HOURS = 24;
@@ -76,6 +84,19 @@ export async function createBooking(input: CreateBookingInput): Promise<CreateBo
   if (isOnline && !isOnlinePaymentEnabled()) {
     throw new ApiError(503, 'Online payment is not available', 'online_payment_unavailable');
   }
+
+  // Лимит на пользователя — после дешёвых проверок выше, до чтения Auth и транзакции.
+  // Fail open: лимит — защита от злоупотребления, а не условие продажи. Если Firestore
+  // не ответил именно на счётчик лимитов, настоящий зритель не должен остаться без
+  // брони: запрос пропускается (с предупреждением в лог), вместимость и цена по-прежнему
+  // проверяются в транзакции ниже. Отказ даёт только явное «лимит исчерпан».
+  const rate = await consumeRateLimit(db(), {
+    bucket: `create-booking:${uid}`, limit: CREATE_BOOKING_LIMIT, windowMs: CREATE_BOOKING_WINDOW_MS,
+  }).catch((err: unknown) => {
+    console.warn('[create-booking] rate limiter unavailable, allowing request', err);
+    return null;
+  });
+  if (rate && !rate.allowed) throw tooManyRequests('Too many bookings, try again later', { retryAtMs: rate.resetAtMs });
 
   const idempotencyKey = normalizeIdempotencyKey(input.idempotencyKeyRaw);
   const { userName, userEmail } = await readUserIdentity(uid);
