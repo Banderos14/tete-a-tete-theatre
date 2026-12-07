@@ -7,7 +7,7 @@ import {
 /** Название категории пакетов — заголовок группы в форме и префикс подписи брони. */
 export const TARIFF_GROUP_LABELS: Record<TariffGroupId, { RU: string; FR: string; hintRU: string; hintFR: string }> = {
   association: {
-    RU: 'Для семей ассоциации', FR: "Pour les familles de l'association",
+    RU: 'Для семей ассоциации «Созвездие»', FR: "Pour les familles de l'association « Constellation »",
     hintRU: 'Специальная цена для семей ассоциации', hintFR: "Tarif spécial pour les familles de l'association",
   },
   standard: {
@@ -20,7 +20,7 @@ export const TARIFF_GROUP_LABELS: Record<TariffGroupId, { RU: string; FR: string
 // категорией — с её названием, чтобы «Взрослый + ребёнок» ассоциации (80 €)
 // нельзя было спутать со стандартным (100 €).
 const GROUP_PREFIX: Record<TariffGroupId, { RU: string; FR: string }> = {
-  association: { RU: 'Семьи ассоциации', FR: "Familles de l'association" },
+  association: { RU: 'Семьи ассоциации «Созвездие»', FR: "Familles de l'association « Constellation »" },
   standard:    { RU: 'Стандартный тариф', FR: 'Tarif standard' },
 };
 function packageLabels<K extends string>(table: Record<K, TicketInfo>): Record<K, { RU: string; FR: string }> {

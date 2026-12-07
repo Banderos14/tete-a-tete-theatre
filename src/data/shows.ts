@@ -323,6 +323,19 @@ function shortDate(info: ShowInfo): string {
   return `${info.day}.${String((month ?? 0) + 1).padStart(2, '0')}`;
 }
 
+/**
+ * Порядок тарифов в форме: сначала обычные, потом льготные билеты ассоциации
+ * «Созвездие». Обычный зритель не разбирается в типах билетов и может по ошибке
+ * купить льготный — поэтому он всегда ниже. Порядок внутри частей сохраняется.
+ */
+export function sortTicketsStandardFirst<T extends [string, TicketInfo]>(entries: T[]): T[] {
+  const rank = ([id, t]: T) => (t.group === 'association' || id === 'constellation' ? 1 : 0);
+  return entries
+    .map((e, i) => ({ e, i }))
+    .sort((a, b) => rank(a.e) - rank(b.e) || a.i - b.i)
+    .map(x => x.e);
+}
+
 /** Спектакль сайта = факты каталога + оформление. */
 export function buildShow(id: string, info: ShowInfo, content: ShowContent | undefined): Show {
   return {
@@ -343,7 +356,7 @@ export function buildShow(id: string, info: ShowInfo, content: ShowContent | und
     totalSeats: THEATRE_CAPACITY,
     published:  info.published,
     ...(info.loyaltyEligible === false ? { loyaltyEligible: false } : {}),
-    ticketTypes: (Object.entries(info.tickets) as Array<[TicketTypeId, TicketInfo]>).map(([ticketId, t]) => ({
+    ticketTypes: sortTicketsStandardFirst(Object.entries(info.tickets) as Array<[TicketTypeId, TicketInfo]>).map(([ticketId, t]) => ({
       id: ticketId, label: t.label, labelFR: t.labelFR, price: t.price, seats: t.seats,
       ...(t.hint ? { hint: t.hint, hintFR: t.hintFR } : {}),
       ...(typeof t.gifts === 'number' ? { adults: t.adults, children: t.children, gifts: t.gifts } : {}),

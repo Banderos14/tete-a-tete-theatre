@@ -33,3 +33,9 @@ describe('автопрокрутка афиши — только когда он
     expect(src).not.toMatch(/rafRef\.current = requestAnimationFrame\(tick\);\s*\};\s*rafRef\.current = requestAnimationFrame\(tick\);/);
   });
 });
+
+describe('нажатие на карточки афиши', () => {
+  it('копии ленты не помечены inert: иначе нажатие на них не доходит до слайдера и цены не открываются', () => {
+    expect(src).not.toMatch(/\binert=/);
+  });
+});

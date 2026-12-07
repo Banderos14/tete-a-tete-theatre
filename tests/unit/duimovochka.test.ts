@@ -173,7 +173,7 @@ describe('тарифы: ровно два, свои у «Дюймовочки»'
   const TARIFFS = catalogTariffs(show.tickets);
 
   it('«Дети „Созвездия“» 10 € и «Обычный билет» 15 €, по одному месту', () => {
-    expect(Object.keys(show.tickets)).toEqual(['constellation', 'regular']);
+    expect(Object.keys(show.tickets)).toEqual(['regular', 'constellation']);
     expect(show.tickets.constellation).toMatchObject({ label: 'Дети «Созвездия»', labelFR: 'Enfants de Constellation', price: 10, seats: 1 });
     expect(show.tickets.regular).toMatchObject({ label: 'Обычный билет', labelFR: 'Billet standard', price: 15, seats: 1 });
     expect(show.tickets.regular!.hint).toBe('Для взрослых и детей');
@@ -251,8 +251,8 @@ describe('сервер: бронь «Дюймовочки»', () => {
       showId: ID, showTitle: '«Дюймовочка»', showDate: '22 Ноя 2026', showTime: '11:00',
       paymentMethod: 'on_site', ticketsCount: 2, seatsCount: 2, totalAmount: 25,
       ticketItems: [
-        { type: 'constellation', quantity: 1, unitPrice: 10, seats: 1, subtotal: 10 },
         { type: 'regular',       quantity: 1, unitPrice: 15, seats: 1, subtotal: 15 },
+        { type: 'constellation', quantity: 1, unitPrice: 10, seats: 1, subtotal: 10 },
       ],
     });
     expect(stripe.created).toHaveLength(0);
@@ -276,7 +276,7 @@ describe('сервер: бронь «Дюймовочки»', () => {
     ));
     const items = stripe.created[0]!.line_items as Array<{ price_data: { unit_amount: number; product_data: { description?: string } } }>;
     expect(items[0]!.price_data.unit_amount).toBe(3500);
-    expect(items[0]!.price_data.product_data.description).toContain('Дети «Созвездия» · 10€ × 2; Обычный билет · 15€ × 1');
+    expect(items[0]!.price_data.product_data.description).toContain('Обычный билет · 15€ × 1; Дети «Созвездия» · 10€ × 2');
   });
 
   it('продаётся в ограниченном режиме; остаток мест — общий зал', async () => {
@@ -368,8 +368,8 @@ describe('сайт: Афиша, Репертуар, бегущая строка,
   });
 
   it('i18n: французская подпись цены и названий', () => {
-    expect(front.price).toBe('10 € (дети «Созвездия») / 15 € (взрослые и дети)');
-    expect(front.priceFR).toBe('10 € (enfants de Constellation) / 15 € (adultes et enfants)');
+    expect(front.price).toBe('15 € (взрослые и дети) / 10 € (дети «Созвездия»)');
+    expect(front.priceFR).toBe('15 € (adultes et enfants) / 10 € (enfants de Constellation)');
     expect(FR.showTags['Сказка']).toBeTruthy();
   });
 });

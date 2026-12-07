@@ -349,7 +349,6 @@ export function AfishaSlider({ onCardClick }: Props) {
                 role="button"
                 tabIndex={isCopy ? -1 : 0}
                 aria-hidden={isCopy || undefined}
-                inert={isCopy}
                 onKeyDown={ev => {
                   if (ev.key === 'Enter' || ev.key === ' ') {
                     ev.preventDefault();

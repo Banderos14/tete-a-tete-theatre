@@ -103,20 +103,21 @@ const pkg = (
   label, labelFR, price, adults, children, gifts, seats: adults + children, ...(group ? { group } : {}),
 });
 
-// «Фунтик: Новогодний переполох» — две категории по шесть пакетов.
+// «Фунтик: Новогодний переполох» — две категории по шесть пакетов. Сначала
+// стандартные: зритель не должен по ошибке купить льготный билет ассоциации.
 export const FUNTIK_TICKETS: Record<FuntikTicketTypeId, TicketInfo> = {
-  funtik_assoc_child: pkg('Ребёнок с подарком',                 'Enfant avec cadeau',               50, 0, 1, 1, 'association'),
-  funtik_assoc_adult: pkg('Взрослый без подарка',               'Adulte sans cadeau',               35, 1, 0, 0, 'association'),
-  funtik_assoc_1a1c:  pkg('Взрослый + ребёнок, 1 подарок',      'Adulte + enfant, 1 cadeau',        80, 1, 1, 1, 'association'),
-  funtik_assoc_2a1c:  pkg('2 взрослых + ребёнок, 1 подарок',    '2 adultes + enfant, 1 cadeau',    100, 2, 1, 1, 'association'),
-  funtik_assoc_1a2c:  pkg('Взрослый + 2 ребёнка, 2 подарка',    'Adulte + 2 enfants, 2 cadeaux',   120, 1, 2, 2, 'association'),
-  funtik_assoc_2a2c:  pkg('2 взрослых + 2 ребёнка, 2 подарка',  '2 adultes + 2 enfants, 2 cadeaux', 130, 2, 2, 2, 'association'),
   funtik_std_child:   pkg('Ребёнок с подарком',                 'Enfant avec cadeau',               60, 0, 1, 1, 'standard'),
   funtik_std_adult:   pkg('Взрослый без подарка',               'Adulte sans cadeau',               45, 1, 0, 0, 'standard'),
   funtik_std_1a1c:    pkg('Взрослый + ребёнок, 1 подарок',      'Adulte + enfant, 1 cadeau',       100, 1, 1, 1, 'standard'),
   funtik_std_2a1c:    pkg('2 взрослых + ребёнок, 1 подарок',    '2 adultes + enfant, 1 cadeau',    130, 2, 1, 1, 'standard'),
   funtik_std_1a2c:    pkg('Взрослый + 2 ребёнка, 2 подарка',    'Adulte + 2 enfants, 2 cadeaux',   150, 1, 2, 2, 'standard'),
   funtik_std_2a2c:    pkg('2 взрослых + 2 ребёнка, 2 подарка',  '2 adultes + 2 enfants, 2 cadeaux', 170, 2, 2, 2, 'standard'),
+  funtik_assoc_child: pkg('Ребёнок с подарком',                 'Enfant avec cadeau',               50, 0, 1, 1, 'association'),
+  funtik_assoc_adult: pkg('Взрослый без подарка',               'Adulte sans cadeau',               35, 1, 0, 0, 'association'),
+  funtik_assoc_1a1c:  pkg('Взрослый + ребёнок, 1 подарок',      'Adulte + enfant, 1 cadeau',        80, 1, 1, 1, 'association'),
+  funtik_assoc_2a1c:  pkg('2 взрослых + ребёнок, 1 подарок',    '2 adultes + enfant, 1 cadeau',    100, 2, 1, 1, 'association'),
+  funtik_assoc_1a2c:  pkg('Взрослый + 2 ребёнка, 2 подарка',    'Adulte + 2 enfants, 2 cadeaux',   120, 1, 2, 2, 'association'),
+  funtik_assoc_2a2c:  pkg('2 взрослых + 2 ребёнка, 2 подарка',  '2 adultes + 2 enfants, 2 cadeaux', 130, 2, 2, 2, 'association'),
 };
 
 // «Новый год в стране сладостей» — ровно четыре семейных пакета, без категорий.
@@ -243,11 +244,11 @@ export const SEASON_CATALOG: Record<string, ShowInfo> = {
     // Ровно два тарифа. «Созвездие» зритель выбирает сам — проверки
     // принадлежности к организации нет.
     tickets: {
-      constellation: { label: 'Дети «Созвездия»', labelFR: 'Enfants de Constellation', price: 10, seats: 1 },
       regular:       {
         label: 'Обычный билет', labelFR: 'Billet standard', price: 15, seats: 1,
         hint: 'Для взрослых и детей', hintFR: 'Pour adultes et enfants',
       },
+      constellation: { label: 'Дети «Созвездия»', labelFR: 'Enfants de Constellation', price: 10, seats: 1 },
     },
   },
   kovcheg: {

@@ -272,18 +272,18 @@ describe('каталог: постановки и сеансы', () => {
 describe('«Фунтик»: 12 официальных пакетов', () => {
   const EXPECTED: Array<[string, number, number, number, number, 'association' | 'standard']> = [
     // id,                  цена, взрослые, дети, подарки, категория
-    ['funtik_assoc_child',  50, 0, 1, 1, 'association'],
-    ['funtik_assoc_adult',  35, 1, 0, 0, 'association'],
-    ['funtik_assoc_1a1c',   80, 1, 1, 1, 'association'],
-    ['funtik_assoc_2a1c',  100, 2, 1, 1, 'association'],
-    ['funtik_assoc_1a2c',  120, 1, 2, 2, 'association'],
-    ['funtik_assoc_2a2c',  130, 2, 2, 2, 'association'],
     ['funtik_std_child',    60, 0, 1, 1, 'standard'],
     ['funtik_std_adult',    45, 1, 0, 0, 'standard'],
     ['funtik_std_1a1c',    100, 1, 1, 1, 'standard'],
     ['funtik_std_2a1c',    130, 2, 1, 1, 'standard'],
     ['funtik_std_1a2c',    150, 1, 2, 2, 'standard'],
     ['funtik_std_2a2c',    170, 2, 2, 2, 'standard'],
+    ['funtik_assoc_child',  50, 0, 1, 1, 'association'],
+    ['funtik_assoc_adult',  35, 1, 0, 0, 'association'],
+    ['funtik_assoc_1a1c',   80, 1, 1, 1, 'association'],
+    ['funtik_assoc_2a1c',  100, 2, 1, 1, 'association'],
+    ['funtik_assoc_1a2c',  120, 1, 2, 2, 'association'],
+    ['funtik_assoc_2a2c',  130, 2, 2, 2, 'association'],
   ];
 
   it('ровно 12 тарифов: цена за пакет, места = взрослые + дети, подарки', () => {
@@ -306,9 +306,9 @@ describe('«Фунтик»: 12 официальных пакетов', () => {
   });
 
   it('названия категорий и подписи пакетов RU/FR; без слова «остальные»', () => {
-    expect(TARIFF_GROUP_LABELS.association).toMatchObject({ RU: 'Для семей ассоциации', FR: "Pour les familles de l'association" });
+    expect(TARIFF_GROUP_LABELS.association).toMatchObject({ RU: 'Для семей ассоциации «Созвездие»', FR: "Pour les familles de l'association « Constellation »" });
     expect(TARIFF_GROUP_LABELS.standard).toMatchObject({ RU: 'Стандартные тарифы', FR: 'Tarifs standard', hintRU: 'Для всех зрителей', hintFR: 'Pour tous les spectateurs' });
-    expect(ticketTypeLabel('funtik_assoc_2a1c', 'RU')).toBe('Семьи ассоциации: 2 взрослых + ребёнок, 1 подарок');
+    expect(ticketTypeLabel('funtik_assoc_2a1c', 'RU')).toBe('Семьи ассоциации «Созвездие»: 2 взрослых + ребёнок, 1 подарок');
     expect(ticketTypeLabel('funtik_std_2a1c', 'FR')).toBe('Tarif standard : 2 adultes + enfant, 1 cadeau');
     const all = JSON.stringify([TARIFF_GROUP_LABELS, Object.keys(FUNTIK_TICKETS).map(id => ticketTypeLabel(id, 'RU'))]);
     expect(all).not.toMatch(/остальн/i);
@@ -357,7 +357,7 @@ describe('сервер: бронь пакета', () => {
       type: 'funtik_assoc_2a1c', quantity: 1, unitPrice: 100, seats: 3, subtotal: 100, adults: 2, children: 1, gifts: 1,
     }]);
     expect((b.showStartAt as { seconds: number }).seconds * 1000).toBe(ms('2026-12-13T17:00:00Z'));
-    expect(String(b.priceInfo)).toContain('Семьи ассоциации: 2 взрослых + ребёнок, 1 подарок · 100€ × 1');
+    expect(String(b.priceInfo)).toContain('Семьи ассоциации «Созвездие»: 2 взрослых + ребёнок, 1 подарок · 100€ × 1');
   });
 
   it('пакет «ребёнок с подарком» — одно место; «взрослый без подарка» — одно место, 0 подарков', async () => {
@@ -518,13 +518,13 @@ describe('письмо и PDF пакета', () => {
     expect(ru).toContain('Дата: 13 Дек 2026 · 18:00');
     expect(ru).toContain('Мест: 3');
     expect(ru).toContain('Подарков: 1');
-    expect(ru).toContain('1 × Семьи ассоциации: 2 взрослых + ребёнок, 1 подарок');
+    expect(ru).toContain('1 × Семьи ассоциации «Созвездие»: 2 взрослых + ребёнок, 1 подарок');
     expect(ru).toContain('100 €');
     const fr = buildTicketEmail({ ...b, lang: 'FR' }, { kind: 'booking', withQr: true }).text;
     expect(fr).toContain('«Fountik : Panique au Nouvel An»');
     expect(fr).toMatch(/13 décembre 2026 · 18:00/i);
     expect(fr).toContain('Cadeaux: 1');
-    expect(fr).toContain("1 × Familles de l'association : 2 adultes + enfant, 1 cadeau");
+    expect(fr).toContain("1 × Familles de l'association « Constellation » : 2 adultes + enfant, 1 cadeau");
   });
 
   it('PDF печатает пакет даже одной строкой и число подарков', () => {
@@ -690,7 +690,7 @@ describe('форма брони пакетов', () => {
     expect(html).toContain('Для семей ассоциации');
     expect(html).toContain('Стандартные тарифы');
     expect(html).toContain('Для всех зрителей');
-    expect(html.indexOf('Для семей ассоциации')).toBeLessThan(html.indexOf('Стандартные тарифы'));
+    expect(html.indexOf('Стандартные тарифы')).toBeLessThan(html.indexOf('Для семей ассоциации'));
     expect(html).toContain('3 места · 1 подарок');
     expect(html).toContain('1 место · без подарка');
     expect(html).toContain('Цена указана за весь пакет');
@@ -770,5 +770,16 @@ describe('Дюймовочка не изменилась', () => {
     expect(getShowTariffBookingUrl('duimovochka', 'constellation', 'https://www.theatre-teteatete.fr'))
       .toBe('https://www.theatre-teteatete.fr/#/?show=duimovochka&tariff=constellation');
     expect(productionIdOf('duimovochka')).toBe('duimovochka');
+  });
+});
+
+describe('порядок тарифов в форме: обычные выше льготных «Созвездия»', () => {
+  it('ни у одного спектакля тариф ассоциации не стоит выше обычного', () => {
+    for (const show of FRONT_SHOWS) {
+      const isAssoc = (t: { id: string; group?: string }) => t.group === 'association' || t.id === 'constellation';
+      const firstAssoc = show.ticketTypes.findIndex(isAssoc);
+      if (firstAssoc === -1) continue;
+      expect(show.ticketTypes.slice(firstAssoc).every(isAssoc), show.id).toBe(true);
+    }
   });
 });
