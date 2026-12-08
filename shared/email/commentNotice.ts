@@ -61,7 +61,8 @@ export function buildCommentNoticeEmail(
   const seats = b.seatsCount && b.seatsCount > 0 ? b.seatsCount : b.ticketsCount;
   const gifts = bookingGiftsCount(b);
   const lines = bookingTicketLines(b);
-  const adminUrl = `${siteBase.replace(/\/$/, '')}/#/admin`;
+  // Ссылка ведёт прямо к этой брони: админка плавно прокрутит к ней (useBookingFocus).
+  const adminUrl = `${siteBase.replace(/\/$/, '')}/#/admin?booking=${encodeURIComponent(b.ticketCode)}`;
 
   const subject = `Комментарий к брони ${b.ticketCode} · ${title}, ${date}`;
   const header  = 'Зритель оставил комментарий к брони';

@@ -10,7 +10,7 @@ interface ScrollOptions {
 const easeInOutSine: EasingFn = (t) => -(Math.cos(Math.PI * t) - 1) / 2;
 
 // Desktop: кубическое — симметрично, хорошо работает для навигации мышью.
-const easeInOutCubic: EasingFn = (t) =>
+export const easeInOutCubic: EasingFn = (t) =>
   t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
 // Длительность растёт со расстоянием: короткие прыжки — быстро, на всю страницу — плавно.
@@ -91,6 +91,11 @@ function smoothScrollToElement(element: HTMLElement, options: ScrollOptions = {}
   }
 
   rafId = requestAnimationFrame(step);
+}
+
+/** Плавно прокручивает страницу к произвольному элементу (когда у него нет уникального id). */
+export function scrollToElement(element: HTMLElement, options?: ScrollOptions): void {
+  smoothScrollToElement(element, options);
 }
 
 export function scrollToSection(id: string, options?: ScrollOptions): void {

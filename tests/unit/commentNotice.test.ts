@@ -115,9 +115,10 @@ describe('buildCommentNoticeEmail', () => {
     expect(html).toContain('<br>вторая строка');
   });
 
-  it('ссылка ведёт в админку по hash-маршруту', () => {
+  it('ссылка ведёт в админку по hash-маршруту сразу к этой брони', () => {
     const { html, text } = buildCommentNoticeEmail(base, 'https://www.theatre-teteatete.fr/');
-    expect(html).toContain('https://www.theatre-teteatete.fr/#/admin');
-    expect(text).toContain('https://www.theatre-teteatete.fr/#/admin');
+    const link = 'https://www.theatre-teteatete.fr/#/admin?booking=XG2Q-GM76';
+    expect(html).toContain(link);
+    expect(text).toContain(link);
   });
 });

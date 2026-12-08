@@ -12,6 +12,7 @@ import { RU } from '../../i18n';
 import { useAdminData } from './useAdminData';
 import { useNewsletter } from './useNewsletter';
 import { BookingsTab } from './BookingsTab';
+import { useBookingFocus } from './useBookingFocus';
 import { UsersTab } from './UsersTab';
 import { NewsletterTab } from './NewsletterTab';
 import { AdminConfirmDialogs } from './AdminConfirmDialogs';
@@ -40,6 +41,13 @@ export function AdminPage({ onAuthOpen }: AdminPageProps) {
   const [filterShow,   setFilterShow]   = useState<FilterShowId>('all');
   const [filterStatus, setFilterStatus] = useState<FilterStatus>('all');
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null);
+
+  // Ссылка из письма /#/admin?booking=КОД: плавно ведём к этой брони.
+  useBookingFocus({
+    ready:    !loading && isAdmin && !data.fetching,
+    bookings: data.bookings,
+    onReveal: () => { setTab('bookings'); setFilterShow('all'); setFilterStatus('all'); },
+  });
 
   // Не вошедшему (ссылка из письма открылась в другом браузере) сразу
   // показываем вход, а не отправляем на лендинг. После входа страница

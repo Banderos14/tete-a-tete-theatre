@@ -550,7 +550,7 @@ function ActionsBlock({ b, m, isBusy, onConfirmAction, onResendTicket }: { b: Bo
 function BookingRow({ booking: b, ...h }: { booking: Booking } & RowHandlers) {
   const m = rowModel(b);
   return (
-    <tr className={m.rowClass}>
+    <tr className={m.rowClass} data-ticket-code={b.ticketCode || undefined}>
       <td className={styles.cellWrap}><NameBlock b={b} /><PhoneLink b={b} /></td>
       <td className={styles.cellWrap}><EmailLink b={b} /></td>
       <td><TicketsBlock b={b} /></td>
@@ -573,7 +573,7 @@ function BookingRow({ booking: b, ...h }: { booking: Booking } & RowHandlers) {
 function BookingMobileCard({ booking: b, ...h }: { booking: Booking } & RowHandlers) {
   const m = rowModel(b);
   return (
-    <article className={`${styles.mCard} ${m.rowClass}`}>
+    <article className={`${styles.mCard} ${m.rowClass}`} data-ticket-code={b.ticketCode || undefined}>
       <header className={styles.mHead}>
         <div className={styles.mWho}><NameBlock b={b} /></div>
         <StatusBlock b={b} m={m} />

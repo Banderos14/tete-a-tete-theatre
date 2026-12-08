@@ -1519,6 +1519,17 @@
 .mCard.rowIssue     { border-color: rgba(184, 0, 0, 0.45); background: rgba(184, 0, 0, 0.05); }
 .mCard.rowAttended  { background: rgba(76, 175, 80, 0.05); }
 
+// Бронь, к которой привела ссылка из письма (useBookingFocus ставит data-flash):
+// тёплая золотая подсветка, которая сама гаснет. При prefers-reduced-motion
+// анимации отключены глобально (variables.scss) — подсветки не будет, но
+// прокрутка к брони остаётся мгновенной.
+@keyframes bookingFlash {
+  0%, 35% { background-color: rgba(201, 169, 110, 0.28); }
+  100%    { background-color: transparent; }
+}
+.table tr[data-flash='true'] td { animation: bookingFlash 3.2s ease-out; }
+.mCard[data-flash='true']       { animation: bookingFlash 3.2s ease-out; }
+
 .mHead {
   display: flex;
   justify-content: space-between;
