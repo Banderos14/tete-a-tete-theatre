@@ -10,6 +10,7 @@ import { db, BOOKINGS } from '../booking/booking.repository.js';
 import { applyExpiry } from '../booking/expiry.js';
 import { paidTransition } from '../checkin/checkin.service.js';
 import { sendBookingEmail } from '../email/ticketEmail.service.js';
+import { notifyBookingComment } from '../email/commentNotice.service.js';
 import {
   bookingViewOf, decidePayment, decideSessionExpiry, isSafeBookingId,
   type PaymentDecision, type SessionView,
@@ -93,6 +94,8 @@ export async function confirmOnlinePayment(session: SessionView): Promise<Paymen
   // emails.paid не даст второго письма, а неудачное прошлое письмо дошлёт.
   if (decision.kind === 'confirm' || decision.kind === 'duplicate') {
     await sendBookingEmail(bookingId, 'paid');
+    // Комментарий зрителя — театру: только оплаченные брони, брошенные оплаты писем не шлют.
+    await notifyBookingComment(bookingId);
   }
   return { bookingId, outcome: decision.kind };
 }

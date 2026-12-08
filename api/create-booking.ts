@@ -21,6 +21,7 @@ import { errorResponse } from '../server/shared/errors.js';
 import { validateCreateBooking } from '../server/booking/booking.validation.js';
 import { createBooking } from '../server/booking/booking.service.js';
 import { sendBookingEmail } from '../server/email/ticketEmail.service.js';
+import { notifyBookingComment } from '../server/email/commentNotice.service.js';
 import { resumeCheckout } from '../server/payments/checkout.service.js';
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -57,6 +58,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     // внутри sendBookingEmail; если первое письмо не ушло, повтор его дошлёт.
     // Онлайн-оплата: билета до оплаты нет — письмо «Оплата получена» пошлёт webhook.
     const email = request.paymentMethod === 'online' ? null : await sendBookingEmail(booking.bookingId, 'booking');
+    // Комментарий зрителя — театру на почту (для онлайн-оплаты — после оплаты, в webhook).
+    if (request.paymentMethod !== 'online') await notifyBookingComment(booking.bookingId);
 
     respond(res, 200, { ...booking, ...(email ? { ticketEmail: email.status } : {}) }, req);
   } catch (err) {

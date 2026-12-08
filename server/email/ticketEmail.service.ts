@@ -33,6 +33,9 @@ const RESEND_API_URL = 'https://api.resend.com/emails';
 /** booking — после создания; paid — после подтверждения оплаты; resend — вручную; cancelled — отмена админом. */
 export type EmailTrigger = TicketEmailKind | 'cancelled';
 
+/** Ячейка bookings/{id}.emails: письма зрителю плюс служебное «комментарий» сотруднику театра. */
+export type EmailSlot = EmailTrigger | 'comment';
+
 export interface EmailOutcome {
   status: 'sent' | 'skipped' | 'failed';
   reason?: string;
@@ -99,7 +102,7 @@ function isLiveTicket(d: Record<string, unknown>): boolean {
   });
 }
 
-async function writeRecord(bookingId: string, trigger: EmailTrigger, record: EmailRecord): Promise<void> {
+export async function writeRecord(bookingId: string, trigger: EmailSlot, record: EmailRecord): Promise<void> {
   const ref = db().collection(BOOKINGS).doc(bookingId);
   await db().runTransaction(async (tx) => {
     const snap = await tx.get(ref);
@@ -109,12 +112,12 @@ async function writeRecord(bookingId: string, trigger: EmailTrigger, record: Ema
   });
 }
 
-type Claim =
+export type Claim =
   | { kind: 'go'; data: Record<string, unknown> }
   | { kind: 'skip'; reason: string };
 
 /** Занимает письмо в брони. force — явная повторная отправка без проверки «уже отправлено». */
-async function claim(bookingId: string, trigger: EmailTrigger, force: boolean, nowMs: number): Promise<Claim> {
+export async function claim(bookingId: string, trigger: EmailSlot, force: boolean, nowMs: number): Promise<Claim> {
   const ref = db().collection(BOOKINGS).doc(bookingId);
   return db().runTransaction<Claim>(async (tx) => {
     const snap = await tx.get(ref);
@@ -140,7 +143,7 @@ function routed(mail: OutgoingEmail, extra: Record<string, unknown> = {}): Recor
   return route.kind === 'send' ? { ...route.email, ...extra } : null;
 }
 
-async function postToResend(payload: Record<string, unknown>, apiKey: string): Promise<{ ok: boolean; status: number }> {
+export async function postToResend(payload: Record<string, unknown>, apiKey: string): Promise<{ ok: boolean; status: number }> {
   const res = await fetch(RESEND_API_URL, {
     method:  'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
