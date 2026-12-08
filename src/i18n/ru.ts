@@ -327,7 +327,9 @@ export const RU: T = {
   admin: {
     title:           'Панель администратора',
     accessDenied:    'Доступ запрещён',
-    salesPaused:     'Продажи приостановлены',
+    signInRequired:  'Войдите, чтобы открыть админку',
+    signIn:          'Войти',
+    salesPaused:    'Продажи приостановлены',
     allShows:        'Все спектакли',
     bookings:        'бронирований',
     totalTickets:    'мест занято',

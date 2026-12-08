@@ -21,7 +21,12 @@ import styles from './AdminPage.module.scss';
 /** Через сколько не-админа уводит на лендинг, мс. */
 const REDIRECT_DELAY_MS = 1500;
 
-export function AdminPage() {
+interface AdminPageProps {
+  /** Открыть окно входа (его держит оболочка приложения). */
+  onAuthOpen: () => void;
+}
+
+export function AdminPage({ onAuthOpen }: AdminPageProps) {
   const navigate = useNavigate();
   const t        = RU;
   const { user, userProfile, loading } = useAuth();
@@ -36,15 +41,32 @@ export function AdminPage() {
   const [filterStatus, setFilterStatus] = useState<FilterStatus>('all');
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null);
 
-  // Не-админу сначала показываем отказ, затем уводим на лендинг.
+  // Не вошедшему (ссылка из письма открылась в другом браузере) сразу
+  // показываем вход, а не отправляем на лендинг. После входа страница
+  // остаётся на месте и открывается, если аккаунт — админ.
+  const signedOut = !loading && !user;
   useEffect(() => {
-    if (loading || isAdmin) return;
+    if (signedOut) onAuthOpen();
+  }, [signedOut, onAuthOpen]);
+
+  // Вошедшему не-админу сначала показываем отказ, затем уводим на лендинг.
+  useEffect(() => {
+    if (loading || isAdmin || signedOut) return;
     const timer = setTimeout(() => navigate('/'), REDIRECT_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [loading, isAdmin, navigate]);
+  }, [loading, isAdmin, signedOut, navigate]);
 
   if (loading) {
     return <div className={styles.centered}><span className={styles.spinner} /></div>;
+  }
+
+  if (signedOut) {
+    return (
+      <div className={styles.centered}>
+        <p className={styles.accessDenied}>{t.admin.signInRequired}</p>
+        <button className={styles.backBtn} onClick={onAuthOpen}>{t.admin.signIn}</button>
+      </div>
+    );
   }
 
   if (!isAdmin) {

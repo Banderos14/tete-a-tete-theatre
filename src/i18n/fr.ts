@@ -311,7 +311,9 @@ export const FR: T = {
   admin: {
     title:           'Panneau d\'administration',
     accessDenied:    'Accès refusé',
-    salesPaused:     'Ventes suspendues',
+    signInRequired:  'Connectez-vous pour ouvrir l\'administration',
+    signIn:          'Se connecter',
+    salesPaused:    'Ventes suspendues',
     allShows:        'Tous les spectacles',
     bookings:        'réservations',
     totalTickets:    'places occupées',

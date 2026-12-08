@@ -236,6 +236,9 @@ export interface T {
   admin: {
     title: string;
     accessDenied: string;
+    /** Не вошедшему на /admin: вместо отказа предлагаем войти. */
+    signInRequired: string;
+    signIn: string;
     /** Метка у спектакля, продажи которого закрыты ограниченным режимом. */
     salesPaused: string;
     allShows: string;

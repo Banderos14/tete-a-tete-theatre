@@ -175,7 +175,7 @@ export default function App() {
           />
           <Route path="/admin" element={
             <ErrorBoundary label="AdminPage" fallback={<RouteErrorScreen />}>
-              <Suspense fallback={null}><AdminPage /></Suspense>
+              <Suspense fallback={null}><AdminPage onAuthOpen={requireAuth} /></Suspense>
             </ErrorBoundary>
           } />
           <Route path="/admin/checkin" element={
