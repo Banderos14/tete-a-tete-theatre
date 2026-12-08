@@ -115,6 +115,13 @@ describe('buildCommentNoticeEmail', () => {
     expect(html).toContain('<br>вторая строка');
   });
 
+  it('способ оплаты — по-русски, включая оплату на месте (on_site) и «не оплачено»', () => {
+    const { html } = buildCommentNoticeEmail(
+      { ...base, paymentMethod: 'on_site', paymentStatus: 'not_paid' }, 'https://www.theatre-teteatete.fr');
+    expect(html).toContain('На месте · не оплачено');
+    expect(html).not.toContain('on_site');
+  });
+
   it('ссылка ведёт в админку по hash-маршруту сразу к этой брони', () => {
     const { html, text } = buildCommentNoticeEmail(base, 'https://www.theatre-teteatete.fr/');
     const link = 'https://www.theatre-teteatete.fr/#/admin?booking=XG2Q-GM76';

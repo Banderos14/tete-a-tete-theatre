@@ -38,6 +38,7 @@ export interface CommentNoticeBooking {
 
 const PAYMENT_METHOD_RU: Record<string, string> = {
   online:        'Онлайн',
+  on_site:       'На месте',
   venue:         'На месте',
   cash:          'На месте',
   bank_transfer: 'Банковский перевод',
