@@ -17,13 +17,22 @@ export interface Caller {
   idToken: string;
 }
 
+export interface RequireCallerOptions {
+  /**
+   * Проверять, что аккаунт не удалён, не отключён и токен не отозван.
+   * Без этого удалённый пользователь действует до часа — пока не истечёт выданный токен.
+   * Стоит одного запроса к Firebase Auth, поэтому включается там, где меняются данные.
+   */
+  checkRevoked?: boolean;
+}
+
 /** uid вызывающего. Бросает 401, если токена нет или он недействителен. */
-export async function requireCaller(req: IncomingMessage): Promise<Caller> {
+export async function requireCaller(req: IncomingMessage, options: RequireCallerOptions = {}): Promise<Caller> {
   const idToken = bearerToken(req);
   if (!idToken) throw unauthorized('Authorization: Bearer <token> required');
 
   try {
-    const decoded = await getAuth(getAdminApp()).verifyIdToken(idToken);
+    const decoded = await getAuth(getAdminApp()).verifyIdToken(idToken, options.checkRevoked === true);
     return { uid: decoded.uid, idToken };
   } catch {
     throw unauthorized('Invalid or expired token');
@@ -71,7 +80,9 @@ export async function isAdminUid(uid: string): Promise<boolean> {
 
 /** Вызывающий с ролью admin. Бросает 401/403. */
 export async function requireAdmin(req: IncomingMessage, message = 'Admin only'): Promise<Caller> {
-  const caller = await requireCaller(req);
+  // Админские действия необратимы (удаление, отмена, рассылка) — токен отозванного
+  // или удалённого администратора не должен действовать до часа.
+  const caller = await requireCaller(req, { checkRevoked: true });
   if (!await isAdminUid(caller.uid)) throw forbidden(message);
   return caller;
 }

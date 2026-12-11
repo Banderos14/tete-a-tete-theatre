@@ -25,7 +25,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   }
 
   try {
-    const caller = await requireCaller(req);
+    const caller = await requireCaller(req, { checkRevoked: true });
     const result = await cancelBookingByUser({
       uid:       caller.uid,
       bookingId: body.bookingId,

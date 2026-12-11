@@ -37,7 +37,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   }
 
   try {
-    const caller  = await requireCaller(req);
+    // checkRevoked: удалённый или отключённый аккаунт не должен бронировать по ещё живому токену.
+    const caller  = await requireCaller(req, { checkRevoked: true });
     if (body.action === 'resume_checkout') {
       respond(res, 200, await resumeCheckout(caller.uid, body.bookingId), req);
       return;

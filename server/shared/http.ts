@@ -3,6 +3,7 @@
 // В endpoint'ы попадают только тонкие handler'ы, общий слой — здесь.
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { isIP } from 'node:net';
 
 const DEFAULT_ORIGIN = 'https://www.theatre-teteatete.fr';
 
@@ -99,6 +100,15 @@ export function clientIp(req: IncomingMessage): string {
     const v = req.headers[name];
     return (Array.isArray(v) ? v[0] : v ?? '').split(',')[0]!.trim();
   };
-  return header('cf-connecting-ip') || header('x-real-ip') || header('x-forwarded-for')
-    || req.socket?.remoteAddress || 'unknown';
+  // Значение уходит в имя документа лимитера, поэтому берём только настоящий IP-адрес:
+  // произвольная строка (длинная, со служебными символами) корзиной быть не может.
+  // Негодный заголовок пропускается, и работает следующий источник.
+  const candidates = [
+    header('cf-connecting-ip'), header('x-real-ip'), header('x-forwarded-for'),
+    req.socket?.remoteAddress ?? '',
+  ];
+  for (const candidate of candidates) {
+    if (candidate.length > 0 && candidate.length <= 45 && isIP(candidate) !== 0) return candidate;
+  }
+  return 'unknown';
 }

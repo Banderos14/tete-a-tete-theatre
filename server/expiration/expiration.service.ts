@@ -5,14 +5,18 @@
 // только если кто-нибудь откроет личный кабинет или админку: пока никто
 // не заходил, протухшая бронь держала место сколько угодно.
 
+import type { QueryDocumentSnapshot } from 'firebase-admin/firestore';
 import { isTransferOverdue } from '../../shared/domain/bookingRules.js';
 import { db, bookingsRef } from '../booking/booking.repository.js';
 import { timestampToMs } from '../booking/booking.types.js';
 import { applyExpiry } from '../booking/expiry.js';
 
-// За один запуск обрабатываем ограниченное число броней: если их накопилось
-// больше, остаток разберёт следующий запуск по расписанию.
+// Брони читаются страницами по MAX_PER_RUN, не больше MAX_PAGES страниц за запуск.
+// Раньше читалась одна страница без порядка и без условия «просрочено», и просрочка отсеивалась
+// уже в памяти: если первые 400 броней не просрочены, просроченные за ними не обрабатывались.
+// Порядок по имени документа не требует составного индекса Firestore.
 const MAX_PER_RUN = 400;
+const MAX_PAGES   = 25;
 
 export interface ExpirationResult {
   expired: number;
@@ -30,12 +34,19 @@ function overdue(data: Record<string, unknown>, nowMs: number): boolean {
 export async function expireOverdueTransfers(nowMs: number = Date.now()): Promise<ExpirationResult> {
   const database = db();
 
-  const snap = await bookingsRef()
-    .where('paymentStatus', '==', 'awaiting_transfer')
-    .limit(MAX_PER_RUN)
-    .get();
-
-  const candidates = snap.docs.filter(d => overdue(d.data() as Record<string, unknown>, nowMs));
+  const candidates: QueryDocumentSnapshot[] = [];
+  let last: QueryDocumentSnapshot | undefined;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    let query = bookingsRef()
+      .where('paymentStatus', '==', 'awaiting_transfer')
+      .orderBy('__name__')
+      .limit(MAX_PER_RUN);
+    if (last) query = query.startAfter(last);
+    const snap = await query.get();
+    candidates.push(...snap.docs.filter(d => overdue(d.data() as Record<string, unknown>, nowMs)));
+    if (snap.docs.length < MAX_PER_RUN) break;
+    last = snap.docs[snap.docs.length - 1];
+  }
   const touchedShows = new Set<string>();
   let expired = 0;
 

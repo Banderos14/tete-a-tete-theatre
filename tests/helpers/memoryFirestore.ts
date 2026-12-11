@@ -111,18 +111,31 @@ export class MemoryQuery {
     readonly collection: string,
     private readonly filters: Filter[] = [],
     private readonly max = Infinity,
+    private readonly byName = false,
+    private readonly afterId: string | null = null,
   ) {}
 
   where(field: string, op: string, value: unknown): MemoryQuery {
-    return new MemoryQuery(this.store, this.collection, [...this.filters, { field, op, value }], this.max);
+    return new MemoryQuery(this.store, this.collection, [...this.filters, { field, op, value }], this.max, this.byName, this.afterId);
   }
   limit(n: number): MemoryQuery {
-    return new MemoryQuery(this.store, this.collection, this.filters, n);
+    return new MemoryQuery(this.store, this.collection, this.filters, n, this.byName, this.afterId);
+  }
+  // Как у Firestore: сортировка по имени документа и продолжение с места после документа.
+  orderBy(field: string): MemoryQuery {
+    if (field !== '__name__') throw new Error(`orderBy(${field}) is not modelled`);
+    return new MemoryQuery(this.store, this.collection, this.filters, this.max, true, this.afterId);
+  }
+  startAfter(snapshot: { id: string }): MemoryQuery {
+    return new MemoryQuery(this.store, this.collection, this.filters, this.max, this.byName, snapshot.id);
   }
 
   async get() {
     await tick();
-    const docs = this.store.listDocs(this.collection)
+    const ordered = this.store.listDocs(this.collection);
+    if (this.byName) ordered.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    const docs = ordered
+      .filter(([id]) => this.afterId === null || id > this.afterId)
       .filter(([, d]) => this.filters.every(f => {
         // Путь через точку ('refund.status') — как у Firestore для вложенных полей.
         const value = f.field.split('.').reduce<unknown>((o, k) => (o as Data | undefined)?.[k], d);

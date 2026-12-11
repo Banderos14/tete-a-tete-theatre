@@ -20,9 +20,21 @@ import { bookingsRef, db } from './booking.repository.js';
 export const PUBLIC_TICKET_LIMIT     = 60;
 export const PUBLIC_TICKET_WINDOW_MS = 10 * 60 * 1000;
 
+// Общий потолок на весь endpoint. Лимит по адресу — второй рубеж: адрес берётся из
+// заголовка, и в обход Cloudflare его можно подставлять любым. Общий лимит ограничивает
+// и перебор кодов, и число документов rateLimits, которые можно создать подставными
+// адресами: настоящему зрителю хватает единиц запросов, потолок на порядки выше.
+export const PUBLIC_TICKET_GLOBAL_LIMIT = 1000;
+
 export async function readPublicTicket(rawCode: unknown, ip: string): Promise<PublicTicket> {
   const code = normalizeTicketCodeInput(typeof rawCode === 'string' ? rawCode : '');
   if (!code) throw badRequest('Invalid ticket code', 'invalid_code');
+
+  // Общий лимит проверяется ПЕРВЫМ: иначе подставной адрес успел бы создать свой документ.
+  const global = await consumeRateLimit(db(), {
+    bucket: 'public-ticket:global', limit: PUBLIC_TICKET_GLOBAL_LIMIT, windowMs: PUBLIC_TICKET_WINDOW_MS,
+  });
+  if (!global.allowed) throw tooManyRequests('Too many requests', { retryAtMs: global.resetAtMs });
 
   const limit = await consumeRateLimit(db(), {
     bucket: `public-ticket:${ip}`, limit: PUBLIC_TICKET_LIMIT, windowMs: PUBLIC_TICKET_WINDOW_MS,

@@ -134,6 +134,54 @@ export function checkCapacity(
   };
 }
 
+// ── Удержание мест «оплатой на месте» ────────────────────────────────────────
+//
+// У on_site срока оплаты нет по правилу театра: бронь живёт до дня спектакля
+// (tests/unit/onSiteNoExpiration.test.ts). Но без потолка один аккаунт мог бы
+// набрать таких броней на весь зал, а лимит «20 броней в час» лишь замедляет это.
+// Потолок считается на пользователя и только при СОЗДАНИИ новой брони on_site:
+// уже существующие брони не меняются и не отменяются, они лишь учитываются в сумме.
+// Брони без showStartAtMs (старый формат) и прошедшие спектакли в сумму не входят,
+// поэтому давний неотмеченный визит не блокирует новые брони зрителя.
+export const MAX_ON_SITE_SEATS_PER_SHOW  = 20;
+export const MAX_ACTIVE_ON_SITE_BOOKINGS = 8;
+
+export type OnSiteHoldRefusal = 'on_site_seats_per_show' | 'on_site_active_bookings';
+
+export type OnSiteHoldDecision =
+  | { allowed: true }
+  | { allowed: false; reason: OnSiteHoldRefusal };
+
+export interface OnSiteHoldBooking extends BookingStateSnapshot {
+  showId?:        string;
+  showStartAtMs?: number | null;
+  seatsCount?:    number;
+  ticketsCount?:  number;
+}
+
+export function checkOnSiteHold(
+  existing: readonly OnSiteHoldBooking[],
+  showId: string,
+  requestedSeats: number,
+  nowMs: number = Date.now(),
+): OnSiteHoldDecision {
+  const held = existing.filter(b =>
+    b.paymentMethod === 'on_site'
+    && b.paymentStatus === 'not_paid'
+    && b.status !== 'attended'
+    && occupiesCapacity(b)
+    && typeof b.showStartAtMs === 'number' && b.showStartAtMs > nowMs);
+
+  if (held.length + 1 > MAX_ACTIVE_ON_SITE_BOOKINGS) {
+    return { allowed: false, reason: 'on_site_active_bookings' };
+  }
+  const seatsOnShow = sumOccupiedTickets(held.filter(b => b.showId === showId));
+  if (seatsOnShow + requestedSeats > MAX_ON_SITE_SEATS_PER_SHOW) {
+    return { allowed: false, reason: 'on_site_seats_per_show' };
+  }
+  return { allowed: true };
+}
+
 // Единственная реализация правила «бронь считается посещённой».
 // Используется и сервером (расчёт лояльности), и клиентом (отображение статуса),
 // поэтому разойтись они больше не могут.

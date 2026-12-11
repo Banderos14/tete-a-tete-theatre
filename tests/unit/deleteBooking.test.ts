@@ -20,7 +20,8 @@ describe('/api/admin-booking delete: авторизация', () => {
     expect(handler).toContain('requireAdmin');
     // requireAdmin сначала проверяет токен, затем роль из Firestore.
     const auth = projectSource('server/shared/auth.ts');
-    expect(auth).toMatch(/export async function requireAdmin[\s\S]{0,300}requireCaller\(req\)/);
+    // Токен проверяется с checkRevoked: удалённый или отозванный админ не действует до часа.
+    expect(auth).toMatch(/export async function requireAdmin[\s\S]{0,400}requireCaller\(req(, \{ checkRevoked: true \})?\)/);
     expect(auth).toMatch(/isAdminUid\(caller\.uid\)[\s\S]{0,60}throw forbidden/);
   });
 

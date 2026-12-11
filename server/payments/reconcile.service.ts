@@ -14,6 +14,7 @@
 // Бронь без записанной сессии оплатить было нельзя (ссылка выдаётся только
 // после записи id) — она протухает без обращения к Stripe.
 
+import type { QueryDocumentSnapshot } from 'firebase-admin/firestore';
 import { isPaymentOverdue } from '../../shared/domain/bookingRules.js';
 import { ApiError } from '../shared/errors.js';
 import { bookingsRef } from '../booking/booking.repository.js';
@@ -26,6 +27,10 @@ import { confirmOnlinePayment, expireBookingWithoutSession, expireOnlineBooking 
 /** Сколько ждать webhook после срока сессии, прежде чем сверяться самим. */
 export const RECONCILE_GRACE_MS = 60 * 60 * 1000;
 const MAX_PER_RUN = 200;
+// Брони читаются страницами (по имени документа, составной индекс не нужен): единственная
+// страница без условия «просрочено» могла целиком состоять из свежих броней и скрыть
+// просроченные. Просрочка по-прежнему определяется в памяти, а к Stripe идут только они.
+const MAX_PAGES = 10;
 
 export interface OnlineReconcileResult {
   checked:  number;
@@ -59,12 +64,21 @@ export async function reconcileOnlineBookings(nowMs: number = Date.now()): Promi
     throw err;
   }
 
-  const snap = await bookingsRef()
-    .where('paymentStatus', '==', 'awaiting_online')
-    .limit(MAX_PER_RUN)
-    .get();
+  const awaiting: QueryDocumentSnapshot[] = [];
+  let last: QueryDocumentSnapshot | undefined;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    let query = bookingsRef()
+      .where('paymentStatus', '==', 'awaiting_online')
+      .orderBy('__name__')
+      .limit(MAX_PER_RUN);
+    if (last) query = query.startAfter(last);
+    const snap = await query.get();
+    awaiting.push(...snap.docs);
+    if (snap.docs.length < MAX_PER_RUN) break;
+    last = snap.docs[snap.docs.length - 1];
+  }
 
-  for (const d of snap.docs) {
+  for (const d of awaiting) {
     const data = d.data() as Record<string, unknown>;
     const overdue = isPaymentOverdue({
       status:             String(data.status ?? ''),

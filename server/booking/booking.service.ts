@@ -14,7 +14,7 @@ import { getAdminApp } from '../shared/firebaseAdmin.js';
 import { ApiError, conflict, tooManyRequests } from '../shared/errors.js';
 import { consumeRateLimit } from '../shared/rateLimit.js';
 import { normalizeIdempotencyKey } from '../shared/idempotency.js';
-import { checkCapacity } from '../../shared/domain/bookingRules.js';
+import { checkCapacity, checkOnSiteHold, type OnSiteHoldRefusal } from '../../shared/domain/bookingRules.js';
 import {
   THEATRE_CAPACITY, showDateString, showStartUtcMs, isLoyaltyEligibleShow,
 } from '../../shared/catalog/shows.js';
@@ -113,7 +113,9 @@ export async function createBooking(input: CreateBookingInput): Promise<CreateBo
         baseAmount: number; discountAmount: number; priceInfo: string; ticketItems: TicketItem[];
         ticketsCount: number; seatsCount: number; loyaltyApplied: boolean; paymentReference: string | null; paymentExpiresAt: Timestamp | null }
     | { kind: 'replayed'; bookingId: string; ticketCode: string; totalAmount: number }
-    | { kind: 'capacity'; remaining: number; soldOut: boolean };
+    | { kind: 'capacity'; remaining: number; soldOut: boolean }
+    | { kind: 'on_site_hold'; reason: OnSiteHoldRefusal }
+    | { kind: 'idempotency_conflict' };
 
   const result = await database.runTransaction<TxResult>(async (tx) => {
     // --- все чтения ДО записей (требование Firestore) ---
@@ -126,7 +128,11 @@ export async function createBooking(input: CreateBookingInput): Promise<CreateBo
     if (idemRef) {
       const idemSnap = await tx.get(idemRef);
       if (idemSnap.exists) {
-        const prev = idemSnap.data() as { bookingId?: string; ticketCode?: string; totalAmount?: number };
+        const prev = idemSnap.data() as { bookingId?: string; ticketCode?: string; totalAmount?: number; userId?: string };
+        // Имя документа собрано из uid и ключа без однозначного разделителя, а повтор отдаёт
+        // код билета — предъявительский идентификатор. Поэтому владелец проверяется явно:
+        // чужой ключ не должен вернуть чужую бронь. Ключи без userId (если такие есть) — как раньше.
+        if (typeof prev.userId === 'string' && prev.userId !== uid) return { kind: 'idempotency_conflict' };
         return {
           kind: 'replayed',
           bookingId:   String(prev.bookingId ?? ''),
@@ -167,6 +173,26 @@ export async function createBooking(input: CreateBookingInput): Promise<CreateBo
     const { attendedCount } = loyalty;
     const basket = priceBasket(tariffs, lines, loyaltyAvailable);
     const { seatsCount, ticketsCount, baseAmount, discountAmount, totalAmount } = basket;
+
+    // Оплата на месте срока не имеет, поэтому число таких удержаний на пользователя
+    // ограничено (shared/domain/bookingRules.ts, checkOnSiteHold). Проверка касается только
+    // создаваемой брони: уже существующие брони она не меняет. Банковский перевод и онлайн
+    // протухают сами и под этот потолок не подпадают.
+    if (paymentMethod === 'on_site') {
+      const hold = checkOnSiteHold(
+        userBookings.map(b => ({
+          status:        String(b.status ?? ''),
+          paymentStatus: String(b.paymentStatus ?? ''),
+          paymentMethod: b.paymentMethod,
+          showId:        b.showId,
+          showStartAtMs: b.showStartAtMs,
+          seatsCount:    b.seatsCount,
+          ticketsCount:  b.ticketsCount,
+        })),
+        showId, seatsCount, nowMs,
+      );
+      if (!hold.allowed) return { kind: 'on_site_hold', reason: hold.reason };
+    }
 
     // Вместимость — по сумме мест всех тарифов корзины.
     const capacity = checkCapacity(sold, seatsCount, THEATRE_CAPACITY);
@@ -271,6 +297,18 @@ export async function createBooking(input: CreateBookingInput): Promise<CreateBo
       loyaltyApplied: loyaltyAvailable, paymentReference, paymentExpiresAt,
     };
   });
+
+  if (result.kind === 'idempotency_conflict') {
+    throw conflict('Idempotency key is already used', 'idempotency_conflict');
+  }
+  if (result.kind === 'on_site_hold') {
+    throw conflict(
+      result.reason === 'on_site_seats_per_show'
+        ? 'Too many seats held with pay-on-site for this show'
+        : 'Too many active pay-on-site bookings',
+      result.reason,
+    );
+  }
 
   if (result.kind === 'capacity') {
     throw conflict(

@@ -122,6 +122,12 @@ export interface ShowAvailabilityResponse {
 export type BookingRefusalReason =
   | 'capacity_exceeded'
   | 'show_started'
+  // Потолок удержания мест «оплатой на месте» на одного пользователя
+  // (checkOnSiteHold в shared/domain/bookingRules.ts): на спектакль / всего броней.
+  | 'on_site_seats_per_show'
+  | 'on_site_active_bookings'
+  // Ключ идемпотентности уже использован другим пользователем.
+  | 'idempotency_conflict'
   | 'already_paid'
   | 'already_cancelled'
   | 'already_attended'
