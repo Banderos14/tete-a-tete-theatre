@@ -24,6 +24,15 @@ service cloud.firestore {
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
+    // Адрес в профиле — слова клиента, а рассылка и письма идут на него.
+    // Поэтому его можно записать только равным e-mail самого аккаунта
+    // (токен Firebase Auth); пустой адрес тоже допустим.
+    function profileEmailMatchesAuth() {
+      return request.resource.data.get('email', '') == ''
+        || (request.auth.token.get('email', '') != ''
+            && request.resource.data.email.lower() == request.auth.token.email.lower());
+    }
+
     // ── Users collection ─────────────────────────────────────────────────────
     // users/{uid} — profile document owned by the user.
 
@@ -35,13 +44,18 @@ service cloud.firestore {
       // User can create their own profile document, but ONLY with role='user'.
       // Prevents privilege escalation via create.
       allow create: if isOwner(uid)
-        && request.resource.data.role == 'user';
+        && request.resource.data.role == 'user'
+        && profileEmailMatchesAuth();
 
       // User can update their own profile, but CANNOT change their role.
       // request.resource.data is the full document after the write —
       // so this check catches any attempt to set role to a different value.
+      // Адрес не меняется (старые документы остаются как были) либо совпадает
+      // с адресом аккаунта.
       allow update: if isOwner(uid)
-        && request.resource.data.role == resource.data.role;
+        && request.resource.data.role == resource.data.role
+        && (request.resource.data.get('email', '') == resource.data.get('email', '')
+            || profileEmailMatchesAuth());
 
       // Admin can update or delete any user document (including role changes).
       allow update, delete: if isAdmin();

@@ -105,6 +105,34 @@ const asAdmin = () => testEnv.authenticatedContext(ADMIN).firestore();
 const asAnon  = () => testEnv.unauthenticatedContext().firestore();
 
 describe('users', () => {
+  // Адрес в профиле получает рассылка и письма, поэтому он обязан совпадать
+  // с адресом аккаунта (токен Auth), иначе можно подписать чужую почту.
+  const asUserAWithEmail = (email = 'a@example.com') =>
+    testEnv.authenticatedContext(USER_A, { email }).firestore();
+
+  it('своё письмо: адрес профиля = адрес аккаунта (регистр не важен) — можно', async () => {
+    await assertSucceeds(updateDoc(doc(asUserAWithEmail(), 'users', USER_A), { email: 'A@Example.com', role: 'user' }));
+  });
+
+  it('чужой адрес в профиль записать нельзя', async () => {
+    await assertFails(updateDoc(doc(asUserAWithEmail(), 'users', USER_A), { email: 'victim@example.com', role: 'user' }));
+  });
+
+  it('создать профиль с чужим адресом нельзя, со своим — можно', async () => {
+    const db = asUserAWithEmail('fresh@example.com');
+    await assertFails(setDoc(doc(db, 'users', USER_A + '-new'), { role: 'user', email: 'victim@example.com' }));
+    const own = testEnv.authenticatedContext('fresh-own', { email: 'fresh@example.com' }).firestore();
+    await assertSucceeds(setDoc(doc(own, 'users', 'fresh-own'), { role: 'user', email: 'fresh@example.com' }));
+  });
+
+  it('старый документ с чужим адресом не ломается: правка других полей проходит', async () => {
+    await testEnv.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(), 'users', USER_A), { displayName: 'A', email: 'legacy@other.com', role: 'user' });
+    });
+    await assertSucceeds(updateDoc(doc(asUserAWithEmail(), 'users', USER_A), { displayName: 'Новое имя' }));
+    await assertFails(updateDoc(doc(asUserAWithEmail(), 'users', USER_A), { email: 'victim@example.com' }));
+  });
+
   it('пользователь читает свой профиль', async () => {
     await assertSucceeds(getDoc(doc(asUserA(), 'users', USER_A)));
   });
