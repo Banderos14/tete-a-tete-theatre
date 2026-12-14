@@ -91,9 +91,9 @@ describe('форма: количество по тарифам', () => {
     expect(lines.find(l => l.type === 'student')!.quantity).toBe(2);
   });
 
-  it('0 — тариф не выбран; последний билет корзины убрать нельзя', () => {
+  it('0 — тариф не выбран; билеты можно убрать до нуля', () => {
     expect(canRemoveTicket(both, 'standard')).toBe(true);
-    expect(canRemoveTicket([{ type: 'standard', quantity: 1 }], 'standard')).toBe(false);
+    expect(canRemoveTicket([{ type: 'standard', quantity: 1 }], 'standard')).toBe(true);
     expect(canRemoveTicket([{ type: 'standard', quantity: 1 }], 'student')).toBe(false);
     expect(setLineQuantity(both, 'student', 0)).toEqual([{ type: 'standard', quantity: 2 }]);
   });

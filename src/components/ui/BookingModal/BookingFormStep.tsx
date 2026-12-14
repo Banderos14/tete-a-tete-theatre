@@ -29,6 +29,7 @@ interface Props {
       commentPlaceholder: string;
       submit: string;
       submitError: string;
+      selectTicket: string;
       phone: string;
       loyaltyGift: string;
       loyaltyOriginal: string;
@@ -81,6 +82,8 @@ interface Props {
   comment: string;
   submitLoading: boolean;
   submitError: string;
+  /** Нажали «оплатить», не выбрав ни одного билета. */
+  ticketError?: boolean;
 
   baseAmount: number;
   totalAmount: number;
@@ -110,7 +113,7 @@ export function BookingFormStep({
   show, lang, t,
   quantities, ticketsCount, canAdd, canRemove, soldOut, salesPaused = false,
   payment, phone, comment, paymentMethods, redirecting = false,
-  submitLoading, submitError, phoneError,
+  submitLoading, submitError, phoneError, ticketError = false,
   baseAmount, totalAmount, discountAmount, loyaltyAvailable, seatsLeft,
   loyaltyNotEligible = false, seatsCount = ticketsCount, giftsCount = null,
   onQuantityChange, onPaymentChange, onPhoneChange, onPhoneBlur, onCommentChange,
@@ -357,9 +360,15 @@ export function BookingFormStep({
             placeholder={t.booking.commentPlaceholder} rows={3} />
         </div>
 
+        {ticketError && ticketsCount < 1 && (
+          <p className={styles.ticketError} role="alert">
+            <IconInfoCircle size={15} stroke={1.5} aria-hidden="true" />
+            <span>{t.booking.selectTicket}</span>
+          </p>
+        )}
         {submitError && <p className={styles.error} role="alert">{submitError}</p>}
 
-        <button type="submit" className={styles.submitBtn} disabled={busy || ticketsCount < 1 || soldOut || salesPaused} aria-busy={busy}>
+        <button type="submit" className={styles.submitBtn} disabled={busy || soldOut || salesPaused} aria-busy={busy}>
           {salesPaused ? t.sales.unavailableCta : submitLabel}
           {!busy && !salesPaused && <span className={styles.submitArrow}>→</span>}
         </button>

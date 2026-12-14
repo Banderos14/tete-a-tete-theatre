@@ -63,8 +63,8 @@ export function BookingModal({ show, initialTicketType, onClose, onOpenTickets }
   const emailTypo = useEmailTypoGuard(authEmail, setAuthEmail, authTab === 'signUp');
 
   // Корзина: количество по каждому тарифу — и спектакль, для которого она
-  // собрана. Пустая — ещё не трогали, действует выбор по умолчанию (1 билет
-  // первого тарифа). Привязка к спектаклю обязательна: при открытии формы
+  // собрана. Пустая — билет не выбран (везде 0): бронь без билета не уйдёт,
+  // форма попросит выбрать. Привязка к спектаклю обязательна: при открытии формы
   // другого спектакля первый рендер идёт ДО эффекта сброса, и корзина с чужими
   // тарифами роняла расчёт цены — модалка не открывалась до перезагрузки.
   const [basket,           setBasketState]      = useState<{ showId: string | null; lines: BasketLine[] }>(
@@ -76,6 +76,8 @@ export function BookingModal({ show, initialTicketType, onClose, onOpenTickets }
   const [comment,          setComment]          = useState('');
   const [submitLoading,    setSubmitLoading]    = useState(false);
   const [submitError,      setSubmitError]      = useState('');
+  // Нажали «оплатить», не выбрав ни одного билета.
+  const [ticketError,      setTicketError]      = useState(false);
   // Бронь создана, браузер уходит на страницу оплаты Stripe: форма заблокирована
   // до самой навигации, чтобы второй клик не создал вторую попытку.
   const [redirecting,      setRedirecting]      = useState(false);
@@ -180,7 +182,7 @@ export function BookingModal({ show, initialTicketType, onClose, onOpenTickets }
     setStep(user ? 'form' : 'auth');
     setBasketState({ showId: show.id, lines: initialBasketLines(show, initialTicketType) });
     setPayment(defaultPaymentMethod(onlineEnabled));
-    setComment(''); setSubmitError(''); setPhoneError(''); setRedirecting(false);
+    setComment(''); setSubmitError(''); setPhoneError(''); setRedirecting(false); setTicketError(false);
     setAuthEmail(''); setAuthPassword(''); setAuthName(''); setAuthError('');
     /* eslint-enable react-hooks/set-state-in-effect */
     idempotencyKeyRef.current = newIdempotencyKey();
@@ -261,11 +263,13 @@ export function BookingModal({ show, initialTicketType, onClose, onOpenTickets }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!user || !show || authContextLoading || price.ticketsCount < 1) return;
+    if (!user || !show || authContextLoading) return;
     // Двойной Enter успевает пройти раньше, чем React перерисует disabled у кнопки.
     if (submitLoading) return;
     if (redirecting) return;
     if (salesPaused) { setSubmitError(t.sales.bookingPaused); return; }
+    // Билет по умолчанию не выбран: без него бронь не создаём, а просим выбрать.
+    if (price.ticketsCount < 1) { setTicketError(true); return; }
     // Клиентская проверка — только для быстрой обратной связи; отказать по-настоящему
     // может лишь сервер, который считает вместимость в транзакции.
     if (seatsLeft !== null && seatsLeft < price.seatsCount) {
@@ -481,7 +485,8 @@ export function BookingModal({ show, initialTicketType, onClose, onOpenTickets }
             ticketsCount={price.ticketsCount}
             canAdd={(type: TicketTypeId) => canAddTicket(tariffs, lines, type, limits)}
             canRemove={(type: TicketTypeId) => canRemoveTicket(lines, type)}
-            onQuantityChange={(type: TicketTypeId, q: number) => setBasket(setLineQuantity(lines, type, q))}
+            onQuantityChange={(type: TicketTypeId, q: number) => { setTicketError(false); setBasket(setLineQuantity(lines, type, q)); }}
+            ticketError={ticketError}
             soldOut={soldOut}
             salesPaused={salesPaused}
             payment={payment}

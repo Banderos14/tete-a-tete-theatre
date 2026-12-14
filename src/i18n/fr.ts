@@ -229,6 +229,7 @@ export const FR: T = {
     commentPlaceholder:  'Demandes spéciales, questions...',
     submit:              'Confirmer la réservation',
     submitError:         'La réservation a échoué. Veuillez réessayer.',
+    selectTicket:        'Choisissez au moins un billet pour continuer',
     successTitle:  'Réservation acceptée',
     successOnSite: 'Votre billet avec QR code vient de vous être envoyé par e-mail. Présentez ce QR code au personnel du théâtre à l\'entrée — inutile de vous connecter. Le paiement se fait à l\'entrée.',
     successTransfer: 'Votre billet avec QR code et les coordonnées bancaires vous ont été envoyés par e-mail. Effectuez le virement sous 24 heures. À l\'entrée, présentez le QR code de l\'e-mail — inutile de vous connecter.',

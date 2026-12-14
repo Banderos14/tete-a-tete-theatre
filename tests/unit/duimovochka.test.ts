@@ -399,7 +399,7 @@ describe('ссылки ?show=duimovochka&tariff=…', () => {
     expect(resolveBookingDeepLink(front, 'regular', now)).toEqual({ show: front, ticketType: 'regular' });
     expect(initialBasketLines(front, 'constellation')).toEqual([{ type: 'constellation', quantity: 1 }]);
     expect(initialBasketLines(front, 'regular')).toEqual([{ type: 'regular', quantity: 1 }]);
-    // Без тарифа — выбор по умолчанию (basketLinesFor: первый тариф каталога).
+    // Без тарифа в ссылке корзина пустая: билет зритель выбирает сам.
     expect(initialBasketLines(front, undefined)).toEqual([]);
   });
 

@@ -20,15 +20,22 @@ describe('повторное открытие формы брони (регре�
     const stale = [{ type: 'standard' as const, quantity: 2 }, { type: 'student' as const, quantity: 1 }];
     expect(() => priceBasket(KORABLIK, stale, false)).toThrow();
     const lines = basketLinesFor(KORABLIK, stale);
-    expect(lines).toEqual([{ type: 'child', quantity: 1 }]);
+    expect(lines).toEqual([]);
     expect(() => priceBasket(KORABLIK, lines, false)).not.toThrow();
   });
 
-  it('своя корзина сохраняется, пустая — один билет первого тарифа', () => {
+  it('своя корзина сохраняется, пустая остаётся пустой — билет по умолчанию не подставляется', () => {
     const own = [{ type: 'student' as const, quantity: 2 }, { type: 'standard' as const, quantity: 1 }];
     expect(basketLinesFor(SHUTKA, own)).toEqual(own);
-    expect(basketLinesFor(SHUTKA, [])).toEqual([{ type: 'standard', quantity: 1 }]);
-    expect(basketLinesFor(SHUTKA, [{ type: 'standard', quantity: 0 }])).toEqual([{ type: 'standard', quantity: 1 }]);
+    expect(basketLinesFor(SHUTKA, [])).toEqual([]);
+    expect(basketLinesFor(SHUTKA, [{ type: 'standard', quantity: 0 }])).toEqual([]);
+    expect(priceBasket(SHUTKA, basketLinesFor(SHUTKA, []), false).ticketsCount).toBe(0);
+  });
+
+  it('модалка: без билета бронь не создаётся, а показывается сообщение «выберите билет»', () => {
+    const modal = projectSource('src/components/ui/BookingModal/BookingModal.tsx');
+    expect(modal).toContain('if (price.ticketsCount < 1) { setTicketError(true); return; }');
+    expect(modal).toContain('ticketError={ticketError}');
   });
 
   it('модалка: корзина привязана к спектаклю и считается только через basketLinesFor', () => {

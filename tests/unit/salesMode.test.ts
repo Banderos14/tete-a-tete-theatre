@@ -477,7 +477,7 @@ describe('интерфейс: закрытые спектакли видны, н
     expect(bm).toContain('if (salesPaused) { setSubmitError(t.sales.bookingPaused); return; }');
     expect(bm).toContain('apiErr?.reason === BOOKING_TEMPORARILY_UNAVAILABLE');
     const step = projectSource('src/components/ui/BookingModal/BookingFormStep.tsx');
-    expect(step).toContain('disabled={busy || ticketsCount < 1 || soldOut || salesPaused}');
+    expect(step).toContain('disabled={busy || soldOut || salesPaused}');
   });
 
   it('«Мои билеты»: вместо «Продолжить оплату» — «Оплата временно недоступна»', () => {

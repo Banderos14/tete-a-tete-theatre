@@ -163,16 +163,15 @@ function totals(tariffs: readonly BasketTariff[], lines: readonly BasketLine[]) 
 
 /**
  * Корзина формы для текущего спектакля: только тарифы этого спектакля с
- * количеством больше нуля; пусто — один билет первого тарифа (выбор по умолчанию).
+ * количеством больше нуля. Пустая корзина остаётся пустой: билет по умолчанию
+ * не подставляется, зритель выбирает сам.
  *
  * Тарифы другого спектакля (корзина осталась с прошлого открытия формы)
  * отбрасываются: иначе priceBasket бросил бы «Unknown ticket type», и форма
  * падала бы при открытии брони следующего спектакля.
  */
 export function basketLinesFor(tariffs: readonly BasketTariff[], stored: readonly BasketLine[]): BasketLine[] {
-  const own = stored.filter(l => l.quantity > 0 && tariffs.some(t => t.id === l.type));
-  if (own.length || !tariffs[0]) return own;
-  return [{ type: tariffs[0].id, quantity: 1 }];
+  return stored.filter(l => l.quantity > 0 && tariffs.some(t => t.id === l.type));
 }
 
 /** Можно ли добавить ещё один билет тарифа, не нарушив лимиты. */
@@ -189,11 +188,9 @@ export function canAddTicket(
   return true;
 }
 
-/** Можно ли убрать билет тарифа: в корзине всегда остаётся хотя бы один билет. */
+/** Можно ли убрать билет тарифа: пока он есть в корзине (можно дойти до нуля). */
 export function canRemoveTicket(lines: readonly BasketLine[], type: TicketTypeId): boolean {
-  const current = lines.find(l => l.type === type)?.quantity ?? 0;
-  const total   = lines.reduce((s, l) => s + l.quantity, 0);
-  return current > 0 && total > 1;
+  return (lines.find(l => l.type === type)?.quantity ?? 0) > 0;
 }
 
 /** Новое количество одного тарифа; остальные строки не трогаются. */

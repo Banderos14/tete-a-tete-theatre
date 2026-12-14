@@ -147,6 +147,8 @@ export interface T {
     commentPlaceholder: string;
     submit: string;
     submitError: string;
+    /** Нажали «оплатить» без билетов. */
+    selectTicket: string;
     successTitle: string;
     // Что делать дальше: где лежит QR и как им пользоваться.
     successOnSite: string;
