@@ -76,8 +76,9 @@ export function BookingModal({ show, initialTicketType, onClose, onOpenTickets }
   const [comment,          setComment]          = useState('');
   const [submitLoading,    setSubmitLoading]    = useState(false);
   const [submitError,      setSubmitError]      = useState('');
-  // Нажали «оплатить», не выбрав ни одного билета.
-  const [ticketError,      setTicketError]      = useState(false);
+  // Сколько раз нажали «оплатить», не выбрав ни одного билета (0 — не нажимали).
+  // Первое нажатие показывает уведомление, каждое следующее — «встряхивает» его.
+  const [ticketPulse,      setTicketPulse]      = useState(0);
   // Бронь создана, браузер уходит на страницу оплаты Stripe: форма заблокирована
   // до самой навигации, чтобы второй клик не создал вторую попытку.
   const [redirecting,      setRedirecting]      = useState(false);
@@ -182,7 +183,7 @@ export function BookingModal({ show, initialTicketType, onClose, onOpenTickets }
     setStep(user ? 'form' : 'auth');
     setBasketState({ showId: show.id, lines: initialBasketLines(show, initialTicketType) });
     setPayment(defaultPaymentMethod(onlineEnabled));
-    setComment(''); setSubmitError(''); setPhoneError(''); setRedirecting(false); setTicketError(false);
+    setComment(''); setSubmitError(''); setPhoneError(''); setRedirecting(false); setTicketPulse(0);
     setAuthEmail(''); setAuthPassword(''); setAuthName(''); setAuthError('');
     /* eslint-enable react-hooks/set-state-in-effect */
     idempotencyKeyRef.current = newIdempotencyKey();
@@ -269,7 +270,7 @@ export function BookingModal({ show, initialTicketType, onClose, onOpenTickets }
     if (redirecting) return;
     if (salesPaused) { setSubmitError(t.sales.bookingPaused); return; }
     // Билет по умолчанию не выбран: без него бронь не создаём, а просим выбрать.
-    if (price.ticketsCount < 1) { setTicketError(true); return; }
+    if (price.ticketsCount < 1) { setTicketPulse(n => n + 1); return; }
     // Клиентская проверка — только для быстрой обратной связи; отказать по-настоящему
     // может лишь сервер, который считает вместимость в транзакции.
     if (seatsLeft !== null && seatsLeft < price.seatsCount) {
@@ -397,7 +398,9 @@ export function BookingModal({ show, initialTicketType, onClose, onOpenTickets }
       <div ref={modalRef} className={styles.modal} role="dialog" aria-modal="true"
            aria-label={lang === 'FR' ? 'Réservation de billets' : 'Бронирование билетов'}>
 
-        <button className={styles.closeBtn} onClick={onClose} aria-label={lang === 'FR' ? 'Fermer' : 'Закрыть'}>
+        {/* На форме на телефоне крестик — отдельная строка сверху: иначе прокрутка
+            подводит под него итог корзины («0 €»). */}
+        <button className={`${styles.closeBtn} ${step === 'form' ? styles.closeBtnBar : ''}`} onClick={onClose} aria-label={lang === 'FR' ? 'Fermer' : 'Закрыть'}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
             <path d="M18 6 6 18M6 6l12 12" />
           </svg>
@@ -485,8 +488,8 @@ export function BookingModal({ show, initialTicketType, onClose, onOpenTickets }
             ticketsCount={price.ticketsCount}
             canAdd={(type: TicketTypeId) => canAddTicket(tariffs, lines, type, limits)}
             canRemove={(type: TicketTypeId) => canRemoveTicket(lines, type)}
-            onQuantityChange={(type: TicketTypeId, q: number) => { setTicketError(false); setBasket(setLineQuantity(lines, type, q)); }}
-            ticketError={ticketError}
+            onQuantityChange={(type: TicketTypeId, q: number) => { setTicketPulse(0); setBasket(setLineQuantity(lines, type, q)); }}
+            ticketPulse={ticketPulse}
             soldOut={soldOut}
             salesPaused={salesPaused}
             payment={payment}

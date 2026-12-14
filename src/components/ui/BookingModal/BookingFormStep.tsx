@@ -82,8 +82,8 @@ interface Props {
   comment: string;
   submitLoading: boolean;
   submitError: string;
-  /** Нажали «оплатить», не выбрав ни одного билета. */
-  ticketError?: boolean;
+  /** Сколько раз нажали «оплатить» без билетов: 1 — показать, больше — встряхнуть. */
+  ticketPulse?: number;
 
   baseAmount: number;
   totalAmount: number;
@@ -113,7 +113,7 @@ export function BookingFormStep({
   show, lang, t,
   quantities, ticketsCount, canAdd, canRemove, soldOut, salesPaused = false,
   payment, phone, comment, paymentMethods, redirecting = false,
-  submitLoading, submitError, phoneError, ticketError = false,
+  submitLoading, submitError, phoneError, ticketPulse = 0,
   baseAmount, totalAmount, discountAmount, loyaltyAvailable, seatsLeft,
   loyaltyNotEligible = false, seatsCount = ticketsCount, giftsCount = null,
   onQuantityChange, onPaymentChange, onPhoneChange, onPhoneBlur, onCommentChange,
@@ -360,8 +360,11 @@ export function BookingFormStep({
             placeholder={t.booking.commentPlaceholder} rows={3} />
         </div>
 
-        {ticketError && ticketsCount < 1 && (
-          <p className={styles.ticketError} role="alert">
+        {/* Уведомление живёт, пока билет не выбран. Повторное нажатие меняет key —
+            элемент перемонтируется, и анимация «встряски» играет заново. */}
+        {ticketPulse > 0 && ticketsCount < 1 && (
+          <p key={ticketPulse} role="alert"
+             className={`${styles.ticketToast} ${ticketPulse > 1 ? styles.ticketToastNudge : styles.ticketToastIn}`}>
             <IconInfoCircle size={15} stroke={1.5} aria-hidden="true" />
             <span>{t.booking.selectTicket}</span>
           </p>

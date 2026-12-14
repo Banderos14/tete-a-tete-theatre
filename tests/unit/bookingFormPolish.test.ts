@@ -34,8 +34,14 @@ describe('повторное открытие формы брони (регре�
 
   it('модалка: без билета бронь не создаётся, а показывается сообщение «выберите билет»', () => {
     const modal = projectSource('src/components/ui/BookingModal/BookingModal.tsx');
-    expect(modal).toContain('if (price.ticketsCount < 1) { setTicketError(true); return; }');
-    expect(modal).toContain('ticketError={ticketError}');
+    // Каждое нажатие без билета увеличивает счётчик: первое показывает уведомление,
+    // следующие «встряхивают» его (перемонтирование по key).
+    expect(modal).toContain('if (price.ticketsCount < 1) { setTicketPulse(n => n + 1); return; }');
+    expect(modal).toContain('ticketPulse={ticketPulse}');
+    expect(modal).toContain("step === 'form' ? styles.closeBtnBar : ''");
+    const step = projectSource('src/components/ui/BookingModal/BookingFormStep.tsx');
+    expect(step).toContain('key={ticketPulse}');
+    expect(step).toContain('ticketPulse > 1 ? styles.ticketToastNudge : styles.ticketToastIn');
   });
 
   it('модалка: корзина привязана к спектаклю и считается только через basketLinesFor', () => {
