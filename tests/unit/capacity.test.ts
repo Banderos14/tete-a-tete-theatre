@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { sumOccupiedTickets, checkCapacity } from '../../shared/domain/bookingRules.js';
-import { THEATRE_CAPACITY } from '../../shared/catalog/shows.js';
+import { THEATRE_CAPACITY, showCapacity } from '../../shared/catalog/shows.js';
 
 describe('sumOccupiedTickets', () => {
   it('суммирует билеты активных броней', () => {
@@ -77,12 +77,12 @@ describe('checkCapacity', () => {
   });
 });
 
-// Вместимость — бизнес-данные, подтверждённые владельцем проекта: зал на 50 мест.
+// Вместимость — бизнес-данные, подтверждённые владельцем проекта: зал на 55 мест.
 // Закрепляем значение тестом, чтобы оно не уехало незаметно при рефакторинге,
 // и следим, чтобы нигде не появилось второго источника правды.
 describe('вместимость зала Théâtre Tête-à-Tête', () => {
-  it('равна 50', () => {
-    expect(THEATRE_CAPACITY).toBe(50);
+  it('равна 55', () => {
+    expect(THEATRE_CAPACITY).toBe(55);
   });
 
   it('объявлена ровно один раз', async () => {
@@ -120,15 +120,24 @@ describe('вместимость зала Théâtre Tête-à-Tête', () => {
     const { SHOWS: FRONT_SHOWS } = await import('../../src/data/shows');
     expect(FRONT_SHOWS.length).toBeGreaterThan(0);
     for (const show of FRONT_SHOWS) {
-      expect(show.totalSeats, show.id).toBe(THEATRE_CAPACITY);
-      for (const t of show.ticketTypes) expect(t.available * t.seats, `${show.id}/${t.id}`).toBeLessThanOrEqual(THEATRE_CAPACITY);
+      expect(show.totalSeats, show.id).toBe(showCapacity(show.id));
+      for (const t of show.ticketTypes) expect(t.available * t.seats, `${show.id}/${t.id}`).toBeLessThanOrEqual(showCapacity(show.id));
     }
   });
 
-  it('зал полон ровно на 50 билетах', () => {
-    expect(checkCapacity(49, 1, THEATRE_CAPACITY)).toEqual({ allowed: true,  remaining: 1, soldOut: false });
-    expect(checkCapacity(49, 2, THEATRE_CAPACITY)).toEqual({ allowed: false, remaining: 1, soldOut: false });
-    expect(checkCapacity(50, 1, THEATRE_CAPACITY)).toEqual({ allowed: false, remaining: 0, soldOut: true });
+  it('все сеансы каталога — по 55 мест (общая вместимость, без исключений)', async () => {
+    const { SEASON_CATALOG } = await import('../../shared/catalog/shows.js');
+    const { SHOWS: FRONT_SHOWS } = await import('../../src/data/shows');
+    expect(THEATRE_CAPACITY).toBe(55);
+    for (const id of Object.keys(SEASON_CATALOG)) expect(showCapacity(id), id).toBe(55);
+    expect(FRONT_SHOWS.every(s => s.totalSeats === 55)).toBe(true);
+    expect(showCapacity('нет-такого')).toBe(55);
+  });
+
+  it('зал полон ровно на 55 билетах', () => {
+    expect(checkCapacity(54, 1, THEATRE_CAPACITY)).toEqual({ allowed: true,  remaining: 1, soldOut: false });
+    expect(checkCapacity(54, 2, THEATRE_CAPACITY)).toEqual({ allowed: false, remaining: 1, soldOut: false });
+    expect(checkCapacity(55, 1, THEATRE_CAPACITY)).toEqual({ allowed: false, remaining: 0, soldOut: true });
   });
 
   it('бронь из 10 билетов (максимум на одну бронь) помещается в пустой зал', () => {

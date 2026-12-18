@@ -3,7 +3,7 @@
 // Инцидент: у «И в шутку, и всерьёз» была одна бронь на 3 билета, её отменили,
 // в таблице стоял статус «Отменено», а карточка спектакля в админке продолжала
 // показывать «1 бронирование · 3 билета». Сервер при этом считал правильно:
-// /api/show-availability отдавал 50 из 50. Ошибка была в сводке админки,
+// /api/show-availability отдавал 55 из 55. Ошибка была в сводке админки,
 // которая суммировала ВСЕ брони, включая отменённые.
 //
 // Здесь проверяется поведение, а не текст исходников: сервисы работают
@@ -179,14 +179,14 @@ describe('сводка админки после отмены', () => {
 // ── Все пути отмены на сервере ────────────────────────────────────────────
 
 describe('отмена зрителем — POST /api/cancel-booking', () => {
-  it('бронь на 3 билета: 47 → 50', async () => {
+  it('бронь на 3 билета: 52 → 55', async () => {
     booking('b1');
-    expect(await remaining()).toEqual({ capacity: 50, sold: 3, remaining: 47, bookingEnabled: true });
+    expect(await remaining()).toEqual({ capacity: 55, sold: 3, remaining: 52, bookingEnabled: true });
 
     await userCancel('b1');
 
     expect(store.peek('bookings', 'b1')).toMatchObject({ status: 'cancelled', cancelledBy: 'user' });
-    expect(await remaining()).toEqual({ capacity: 50, sold: 0, remaining: 50, bookingEnabled: true });
+    expect(await remaining()).toEqual({ capacity: 55, sold: 0, remaining: 55, bookingEnabled: true });
     expect(countActiveBookings(adminList())).toBe(0);
   });
 
@@ -196,7 +196,7 @@ describe('отмена зрителем — POST /api/cancel-booking', () => {
     await userCancel('b1');
 
     await expect(userCancel('b1')).rejects.toMatchObject({ status: 409, reason: 'already_cancelled' });
-    expect(await remaining()).toEqual({ capacity: 50, sold: 1, remaining: 49, bookingEnabled: true });
+    expect(await remaining()).toEqual({ capacity: 55, sold: 1, remaining: 54, bookingEnabled: true });
   });
 
   it('две параллельные отмены: одна проходит, места освобождаются один раз', async () => {
@@ -207,7 +207,7 @@ describe('отмена зрителем — POST /api/cancel-booking', () => {
 
     expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
     expect(results.filter(r => r.status === 'rejected')).toHaveLength(1);
-    expect(await remaining()).toEqual({ capacity: 50, sold: 4, remaining: 46, bookingEnabled: true });
+    expect(await remaining()).toEqual({ capacity: 55, sold: 4, remaining: 51, bookingEnabled: true });
   });
 
   it('отмена одновременно с запросом остатка: ответ — до или после, но не мусор', async () => {
@@ -215,9 +215,9 @@ describe('отмена зрителем — POST /api/cancel-booking', () => {
 
     const [, during] = await Promise.all([userCancel('b1'), remaining()]);
 
-    expect([47, 50]).toContain(during.remaining);
-    expect(during.sold + during.remaining).toBe(50);
-    expect(await remaining()).toEqual({ capacity: 50, sold: 0, remaining: 50, bookingEnabled: true });
+    expect([52, 55]).toContain(during.remaining);
+    expect(during.sold + during.remaining).toBe(55);
+    expect(await remaining()).toEqual({ capacity: 55, sold: 0, remaining: 55, bookingEnabled: true });
   });
 
   it('отмена касается showCounters только как точки конфликта — числа там не уменьшаются', async () => {
@@ -235,7 +235,7 @@ describe('отмена администратором', () => {
     expect(store.peek('bookings', 'b1')).toMatchObject({
       status: 'cancelled', cancelledBy: 'admin', cancelledByUid: 'admin-1',
     });
-    expect(await remaining()).toMatchObject({ remaining: 50 });
+    expect(await remaining()).toMatchObject({ remaining: 55 });
   });
 
   it('прошедшего в зал отменить нельзя — даже с устаревшей строки админки', async () => {
@@ -245,14 +245,14 @@ describe('отмена администратором', () => {
   });
 
 
-  it('оплаченная бронь на 3 билета: 47 → 50, сводка 1/3 → 0/0, касса не меняется', async () => {
+  it('оплаченная бронь на 3 билета: 52 → 55, сводка 1/3 → 0/0, касса не меняется', async () => {
     booking('b1', { status: 'confirmed', paymentStatus: 'paid' });
-    expect(await remaining()).toMatchObject({ remaining: 47 });
+    expect(await remaining()).toMatchObject({ remaining: 52 });
     expect(summarizeBookings(adminList())).toEqual({ bookings: 1, tickets: 3, revenue: 90 });
 
     await adminCancel('b1');
 
-    expect(await remaining()).toEqual({ capacity: 50, sold: 0, remaining: 50, bookingEnabled: true });
+    expect(await remaining()).toEqual({ capacity: 55, sold: 0, remaining: 55, bookingEnabled: true });
     expect(summarizeBookings(adminList())).toEqual({ bookings: 0, tickets: 0, revenue: 90 });
   });
 
@@ -261,7 +261,7 @@ describe('отмена администратором', () => {
     booking('b2', { ticketsCount: 2, seatsCount: 2 });
     await adminCancel('b1');
     await expect(adminCancel('b1')).rejects.toMatchObject({ reason: 'already_cancelled' });
-    expect(await remaining()).toEqual({ capacity: 50, sold: 2, remaining: 48, bookingEnabled: true });
+    expect(await remaining()).toEqual({ capacity: 55, sold: 2, remaining: 53, bookingEnabled: true });
   });
 });
 
@@ -271,13 +271,13 @@ describe('протухание банковского перевода — cron 
 
   it('awaiting_transfer → expired + cancelled, места освобождаются', async () => {
     booking('b1', overdue);
-    expect(await remaining()).toMatchObject({ remaining: 47 });
+    expect(await remaining()).toMatchObject({ remaining: 52 });
 
     const res = await expireOverdueTransfers();
 
     expect(res.expired).toBe(1);
     expect(store.peek('bookings', 'b1')).toMatchObject({ status: 'cancelled', paymentStatus: 'expired' });
-    expect(await remaining()).toEqual({ capacity: 50, sold: 0, remaining: 50, bookingEnabled: true });
+    expect(await remaining()).toEqual({ capacity: 55, sold: 0, remaining: 55, bookingEnabled: true });
     expect(summarizeBookings(adminList())).toMatchObject({ bookings: 0, tickets: 0 });
   });
 
@@ -289,13 +289,13 @@ describe('протухание банковского перевода — cron 
     const second = await expireOverdueTransfers();
 
     expect(second.expired).toBe(0);
-    expect(await remaining()).toEqual({ capacity: 50, sold: 5, remaining: 45, bookingEnabled: true });
+    expect(await remaining()).toEqual({ capacity: 55, sold: 5, remaining: 50, bookingEnabled: true });
   });
 
   it('срок ещё не истёк — бронь продолжает держать места', async () => {
     booking('b1', { ...overdue, paymentExpiresAt: { seconds: (NOW.getTime() + HOUR) / 1000 } });
     expect((await expireOverdueTransfers()).expired).toBe(0);
-    expect(await remaining()).toMatchObject({ remaining: 47 });
+    expect(await remaining()).toMatchObject({ remaining: 52 });
   });
 
   it('оплата, отмеченная между запросом и записью cron, не затирается', async () => {
@@ -319,14 +319,14 @@ describe('протухание банковского перевода — cron 
     booking('b1', overdue);
     await expireOverdueTransfers();
     await expect(userCancel('b1')).rejects.toMatchObject({ reason: 'already_cancelled' });
-    expect(await remaining()).toMatchObject({ sold: 0, remaining: 50 });
+    expect(await remaining()).toMatchObject({ sold: 0, remaining: 55 });
   });
 });
 
-describe('остаток всегда в пределах 0…50', () => {
+describe('остаток всегда в пределах 0…55', () => {
   it('полный зал, отмены всеми путями, повторы — sold и remaining не выходят за границы', async () => {
-    // 50 мест: 10 броней по 5 билетов — часть на месте, часть переводом.
-    for (let i = 0; i < 10; i++) {
+    // 55 мест: 11 броней по 5 билетов — часть на месте, часть переводом.
+    for (let i = 0; i < 11; i++) {
       booking(`b${i}`, {
         userId:       `user-${i}`,
         ticketsCount: 5, seatsCount: 5,
@@ -338,10 +338,10 @@ describe('остаток всегда в пределах 0…50', () => {
     const check = async () => {
       const a = await remaining();
       expect(a.sold).toBeGreaterThanOrEqual(0);
-      expect(a.sold).toBeLessThanOrEqual(50);
+      expect(a.sold).toBeLessThanOrEqual(55);
       expect(a.remaining).toBeGreaterThanOrEqual(0);
-      expect(a.remaining).toBeLessThanOrEqual(50);
-      expect(a.sold + a.remaining).toBe(50);
+      expect(a.remaining).toBeLessThanOrEqual(55);
+      expect(a.sold + a.remaining).toBe(55);
       return a;
     };
 
@@ -358,7 +358,7 @@ describe('остаток всегда в пределах 0…50', () => {
     ]);
 
     // Отменены b0, b1, b2 и протухли b8, b9: 5 броней × 5 мест.
-    expect(await check()).toEqual({ capacity: 50, sold: 25, remaining: 25, bookingEnabled: true });
+    expect(await check()).toEqual({ capacity: 55, sold: 25, remaining: 30, bookingEnabled: true });
     expect(summarizeBookings(adminList())).toMatchObject({ bookings: 5, tickets: 25 });
   });
 });

@@ -47,6 +47,7 @@ interface Props {
       removeTicket: (label: string) => string;
       soldOut: string;
       notEnoughSeats: (n: number) => string;
+      noPackageFits: (left: number, min: number) => string;
       showAlreadyStarted: string;
     };
     admin: {
@@ -123,6 +124,11 @@ export function BookingFormStep({
   const notice     = lang === 'FR' ? (show.noticeFR ?? show.notice) : show.notice;
   const hasPackages = show.ticketTypes.some(tt => typeof tt.gifts === 'number');
   const monthLabel = t.months[show.month] ?? show.month;
+  // Места есть, но ни один тариф в них не помещается (остался 1 место, а
+  // пакеты — от 2): иначе все «+» мертвы без объяснения.
+  const nothingFits = seatsLeft !== null && seatsLeft > 0 && !salesPaused
+    && show.ticketTypes.every(tt => (quantities[tt.id] ?? 0) === 0 && !canAdd(tt.id));
+  const minSeats = Math.min(...show.ticketTypes.map(tt => tt.seats));
   const seatsLeftLabel = lang === 'FR'
     ? `Places restantes : ${seatsLeft}`
     : `Свободно мест: ${seatsLeft}`;
@@ -183,6 +189,9 @@ export function BookingFormStep({
           {salesPaused
             ? <p className={styles.soldOutHint}>{t.sales.bookingPaused}</p>
             : soldOut && <p className={styles.soldOutHint}>{t.booking.soldOut}</p>}
+          {nothingFits && seatsLeft !== null && (
+            <p className={styles.soldOutHint} role="status">{t.booking.noPackageFits(seatsLeft, minSeats)}</p>
+          )}
           {notice && (
             <p className={styles.noticeHint}>
               <IconInfoCircle size={15} stroke={1.5} aria-hidden="true" />

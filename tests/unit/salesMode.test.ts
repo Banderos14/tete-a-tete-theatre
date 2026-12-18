@@ -321,8 +321,8 @@ describe('сервер: создание брони в ограниченном 
 
   it('остаток мест: закрытый спектакль существует, но bookingEnabled: false', async () => {
     const availability = await readShowAvailability();
-    for (const id of BLOCKED) expect(availability[id], id).toMatchObject({ capacity: 50, bookingEnabled: false });
-    for (const id of ALLOWED_SHOW_IDS) expect(availability[id], id).toMatchObject({ capacity: 50, bookingEnabled: true });
+    for (const id of BLOCKED) expect(availability[id], id).toMatchObject({ capacity: 55, bookingEnabled: false });
+    for (const id of ALLOWED_SHOW_IDS) expect(availability[id], id).toMatchObject({ capacity: 55, bookingEnabled: true });
   });
 });
 

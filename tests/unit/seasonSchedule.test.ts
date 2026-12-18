@@ -46,9 +46,9 @@ describe('«Романтика обреченности» — 17 сентябр�
     expect(DRAFT_SHOWS).not.toHaveProperty('romantika');
   });
 
-  it('вместимость зала — 50 мест', () => {
-    expect(THEATRE_CAPACITY).toBe(50);
-    expect(FRONT_SHOWS.find(s => s.id === 'romantika')!.totalSeats).toBe(50);
+  it('вместимость зала — 55 мест', () => {
+    expect(THEATRE_CAPACITY).toBe(55);
+    expect(FRONT_SHOWS.find(s => s.id === 'romantika')!.totalSeats).toBe(55);
   });
 
   it('12 сентября 2026 спектакль ещё не начался', () => {

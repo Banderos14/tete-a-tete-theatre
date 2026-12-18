@@ -221,23 +221,23 @@ describe('отмена зрителем по состояниям брони', (
   });
 });
 
-describe('вместимость зала — 50 мест', () => {
-  it('источник правды один и равен 50', () => {
-    expect(THEATRE_CAPACITY).toBe(50);
+describe('вместимость зала — 55 мест', () => {
+  it('источник правды один и равен 55', () => {
+    expect(THEATRE_CAPACITY).toBe(55);
   });
 
-  it('пустой зал отдаёт все 50 мест', () => {
-    expect(checkCapacity(0, 1, THEATRE_CAPACITY)).toEqual({ allowed: true, remaining: 50, soldOut: false });
+  it('пустой зал отдаёт все 55 мест', () => {
+    expect(checkCapacity(0, 1, THEATRE_CAPACITY)).toEqual({ allowed: true, remaining: 55, soldOut: false });
   });
 
-  it('на 49 занятых один билет проходит, а два — нет', () => {
-    expect(checkCapacity(49, 1, THEATRE_CAPACITY).allowed).toBe(true);
-    expect(checkCapacity(49, 2, THEATRE_CAPACITY).allowed).toBe(false);
-    expect(checkCapacity(49, 2, THEATRE_CAPACITY).remaining).toBe(1);
+  it('на 54 занятых один билет проходит, а два — нет', () => {
+    expect(checkCapacity(54, 1, THEATRE_CAPACITY).allowed).toBe(true);
+    expect(checkCapacity(54, 2, THEATRE_CAPACITY).allowed).toBe(false);
+    expect(checkCapacity(54, 2, THEATRE_CAPACITY).remaining).toBe(1);
   });
 
   it('полный зал не продаёт ничего', () => {
-    const decision = checkCapacity(50, 1, THEATRE_CAPACITY);
+    const decision = checkCapacity(55, 1, THEATRE_CAPACITY);
     expect(decision.allowed).toBe(false);
     expect(decision.soldOut).toBe(true);
   });
@@ -253,7 +253,7 @@ describe('вместимость зала — 50 мест', () => {
   });
 
   it('зал не может быть продан сверх вместимости', () => {
-    const sold = sumOccupiedTickets([multiTicket(50)]);
+    const sold = sumOccupiedTickets([multiTicket(55)]);
     expect(checkCapacity(sold, 1, THEATRE_CAPACITY).allowed).toBe(false);
   });
 

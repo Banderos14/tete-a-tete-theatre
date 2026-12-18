@@ -16,7 +16,7 @@ import { consumeRateLimit } from '../shared/rateLimit.js';
 import { normalizeIdempotencyKey } from '../shared/idempotency.js';
 import { checkCapacity, checkOnSiteHold, type OnSiteHoldRefusal } from '../../shared/domain/bookingRules.js';
 import {
-  THEATRE_CAPACITY, showDateString, showStartUtcMs, isLoyaltyEligibleShow,
+  showCapacity, showDateString, showStartUtcMs, isLoyaltyEligibleShow,
 } from '../../shared/catalog/shows.js';
 import type { CreateBookingResponse } from '../../shared/contracts/booking.js';
 import {
@@ -195,7 +195,7 @@ export async function createBooking(input: CreateBookingInput): Promise<CreateBo
     }
 
     // Вместимость — по сумме мест всех тарифов корзины.
-    const capacity = checkCapacity(sold, seatsCount, THEATRE_CAPACITY);
+    const capacity = checkCapacity(sold, seatsCount, showCapacity(showId));
     if (!capacity.allowed) {
       return { kind: 'capacity', remaining: capacity.remaining, soldOut: capacity.soldOut };
     }

@@ -141,7 +141,7 @@ describe('каталог: одна постановка, одна дата', () 
     expect(show.published).toBe(true);
     expect(CATALOG_SHOWS).toHaveProperty(ID);
     expect(front.totalSeats).toBe(THEATRE_CAPACITY);
-    expect(THEATRE_CAPACITY).toBe(50);
+    expect(THEATRE_CAPACITY).toBe(55);
   });
 
   it('официальная афиша театра — одна и та же в Афише, Репертуаре и модалке; заглушки нет', () => {
@@ -285,7 +285,7 @@ describe('сервер: бронь «Дюймовочки»', () => {
     expect(isShowBookingEnabled(ID)).toBe(true);
     expect(isShowSalesPaused(ID)).toBe(false);
     const availability = await readShowAvailability();
-    expect(availability[ID]).toMatchObject({ capacity: 50, bookingEnabled: true });
+    expect(availability[ID]).toMatchObject({ capacity: 55, bookingEnabled: true });
   });
 
   it('после начала спектакля бронь не принимается', async () => {
@@ -364,7 +364,7 @@ describe('сайт: Афиша, Репертуар, бегущая строка,
     expect(html).toContain('«Дюймовочка»');
     expect(html).toContain('22 Ноя 2026 · 11:00');
     expect(html).not.toContain('Продажи приостановлены');
-    expect(html).toContain('0 бронирований · 0\u00a0/\u00a050 мест · свободно 50');
+    expect(html).toContain('0 бронирований · 0\u00a0/\u00a055 мест · свободно 55');
   });
 
   it('i18n: французская подпись цены и названий', () => {

@@ -183,6 +183,7 @@ export interface T {
     removeTicket: (label: string) => string;
     soldOut: string;
     notEnoughSeats: (n: number) => string;
+    noPackageFits: (left: number, min: number) => string;
     showAlreadyStarted: string;
     cancelBooking: string;
     cancelBookingTitle: string;

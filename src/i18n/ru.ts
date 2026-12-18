@@ -274,6 +274,7 @@ export const RU: T = {
     removeTicket: (label) => `Убрать билет: ${label}`,
     soldOut: 'На этот спектакль мест больше нет.',
     notEnoughSeats: (n) => `Осталось только ${n} мест. Уменьшите количество билетов.`,
+    noPackageFits: (left, min) => `Свободно мест: ${left}, а минимальный пакет — ${min} места. Напишите нам — подберём вариант.`,
     showAlreadyStarted: 'Спектакль уже начался — бронирование закрыто.',
     cancelBooking: 'Отменить бронь',
     cancelBookingTitle: 'Отмена бронирования',

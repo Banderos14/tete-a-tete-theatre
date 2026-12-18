@@ -1,7 +1,7 @@
 import type { Show, RepertoireItem } from '../types';
 import { parseShowStartUtcMs, MONTH_RU } from '../../shared/domain/showTime';
 import {
-  SEASON_CATALOG, THEATRE_CAPACITY, productionIdOf, type ShowInfo, type TicketInfo, type TicketTypeId,
+  SEASON_CATALOG, showCapacity, productionIdOf, type ShowInfo, type TicketInfo, type TicketTypeId,
 } from '../../shared/catalog/shows';
 import { isShowSalesPaused } from '../../shared/catalog/salesMode';
 
@@ -353,7 +353,7 @@ export function buildShow(id: string, info: ShowInfo, content: ShowContent | und
     year:    info.year,
     price:   priceSummary(info.tickets, 'RU'),
     priceFR: priceSummary(info.tickets, 'FR'),
-    totalSeats: THEATRE_CAPACITY,
+    totalSeats: showCapacity(id),
     published:  info.published,
     ...(info.loyaltyEligible === false ? { loyaltyEligible: false } : {}),
     ticketTypes: sortTicketsStandardFirst(Object.entries(info.tickets) as Array<[TicketTypeId, TicketInfo]>).map(([ticketId, t]) => ({
@@ -362,7 +362,7 @@ export function buildShow(id: string, info: ShowInfo, content: ShowContent | und
       ...(typeof t.gifts === 'number' ? { adults: t.adults, children: t.children, gifts: t.gifts } : {}),
       ...(t.group ? { group: t.group } : {}),
       // Сколько единиц тарифа помещается в зал (семейный — по 3 места).
-      available: Math.floor(THEATRE_CAPACITY / t.seats),
+      available: Math.floor(showCapacity(id) / t.seats),
     })),
   };
 }

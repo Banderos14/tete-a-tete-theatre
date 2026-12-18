@@ -258,6 +258,7 @@ export const FR: T = {
     removeTicket: (label) => `Retirer un billet : ${label}`,
     soldOut: 'Il n\'y a plus de places disponibles pour ce spectacle.',
     notEnoughSeats: (n) => `Il ne reste que ${n} places. Réduisez le nombre de billets.`,
+    noPackageFits: (left, min) => `Il reste ${left} place(s), mais le forfait minimum compte ${min} places. Écrivez-nous — nous trouverons une solution.`,
     showAlreadyStarted: 'Le spectacle a déjà commencé — les réservations sont closes.',
     cancelBooking: 'Annuler la réservation',
     cancelBookingTitle: 'Annulation de la réservation',

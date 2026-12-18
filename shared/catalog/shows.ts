@@ -79,13 +79,24 @@ export interface ShowInfo {
    * бонус не тратится и остаётся на другой спектакль.
    */
   loyaltyEligible?: boolean;
+  /**
+   * Вместимость именно этого сеанса. Нет поля — THEATRE_CAPACITY (55 мест, решение
+   * театра, дек 2026: во всех сеансах).
+   * Читать только через showCapacity().
+   */
+  capacity?: number;
   tickets: Partial<Record<TicketTypeId, TicketInfo>>;
 }
 
 // Вместимость зала — единый источник правды. Каталог лежит в shared/, поэтому
 // и сервер, и фронтенд берут значение отсюда напрямую; авторитетная проверка
 // вместимости происходит на сервере в транзакции создания брони.
-export const THEATRE_CAPACITY = 50;
+export const THEATRE_CAPACITY = 55;
+
+/** Вместимость сеанса: собственная, если задана в каталоге, иначе общая. */
+export function showCapacity(showId: string): number {
+  return SEASON_CATALOG[showId]?.capacity ?? THEATRE_CAPACITY;
+}
 
 // Максимум билетов в одной брони.
 export const MAX_TICKETS_PER_BOOKING = 10;

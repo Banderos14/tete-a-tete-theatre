@@ -68,7 +68,7 @@ describe('админка: спектакли — те же, что на сайт
     const shutka = adminShowList(FRONT_SHOWS, [bk({ showId: 'shutka' })], NOV_9).find(s => s.id === 'shutka')!;
     expect(shutka.image).toBe(FRONT_SHOWS.find(s => s.id === 'shutka')!.image);
     expect(shutka.dateLabel).toBe('02 Окт 2026 · 20:00');
-    expect(shutka.capacity).toBe(50);
+    expect(shutka.capacity).toBe(55);
   });
 
   it('бронь попадает к спектаклю по showId, а не по названию', () => {
@@ -144,6 +144,6 @@ describe('карточка спектакля в админке', () => {
     const html  = renderToStaticMarkup(createElement(AdminShowCard, { stats, active: false, onToggle: () => {} }));
     expect(html).toContain('02 Окт 2026 · 20:00');
     // Остаток мест сеанса — явно, рядом с занятыми.
-    expect(html.replace(/\u00a0/g, ' ')).toContain('1 бронирование · 2 / 50 мест · свободно 48 · 60 € оплачено');
+    expect(html.replace(/\u00a0/g, ' ')).toContain('1 бронирование · 2 / 55 мест · свободно 53 · 60 € оплачено');
   });
 });

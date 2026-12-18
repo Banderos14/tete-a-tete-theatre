@@ -2,7 +2,7 @@
 // «Новый год в стране сладостей» (3 сеанса), семейные пакеты с подарками.
 //
 // Контракт multi-performance: каждый сеанс — ОТДЕЛЬНАЯ запись каталога
-// (performanceId = showId), у неё своя вместимость 50, свой остаток мест,
+// (performanceId = showId), у неё своя вместимость 55, свой остаток мест,
 // своя сессия Stripe и свой QR-контекст. productionId лишь собирает сеансы
 // в одну карточку Афиши и Репертуара.
 //
@@ -209,10 +209,10 @@ describe('каталог: постановки и сеансы', () => {
     expect(sessionDateLabel(jan, 'FR', FR.months)).toBe('dim. 10 Janvier 2027 · 11:00');
   });
 
-  it('вместимость — 50 мест на КАЖДЫЙ сеанс', () => {
-    expect(THEATRE_CAPACITY).toBe(50);
+  it('вместимость — 55 мест на КАЖДЫЙ сеанс', () => {
+    expect(THEATRE_CAPACITY).toBe(55);
     for (const id of [...FUNTIK_SESSIONS, ...SLADOSTI_SESSIONS].map(s => s[0])) {
-      expect(FRONT_SHOWS.find(s => s.id === id)!.totalSeats, id).toBe(50);
+      expect(FRONT_SHOWS.find(s => s.id === id)!.totalSeats, id).toBe(55);
     }
   });
 
@@ -379,35 +379,35 @@ describe('сервер: бронь пакета', () => {
     })).toThrow(/Invalid showId/);
   });
 
-  it('50 мест на сеанс: 12 × «2+2» (48) + «1+1» (2) — зал полон, 51-й участник — capacity_exceeded', async () => {
-    for (let i = 0; i < 12; i++) {
+  it('55 мест на сеанс: 13 × «2+2» (52) + «1+1» (2) + взрослый (1) — зал полон, 56-й участник — capacity_exceeded', async () => {
+    for (let i = 0; i < 13; i++) {
       await createBooking(request(F1318, [{ ticketType: 'funtik_std_2a2c', quantity: 1 }], {}, `u${i}`));
     }
     await createBooking(request(F1318, [{ ticketType: 'funtik_std_1a1c', quantity: 1 }], {}, 'u-last'));
-    const err = await refusal(createBooking(request(F1318, [{ ticketType: 'funtik_std_adult', quantity: 1 }], {}, 'u-51')));
+    await createBooking(request(F1318, [{ ticketType: 'funtik_std_adult', quantity: 1 }], {}, 'u-55'));
+    const err = await refusal(createBooking(request(F1318, [{ ticketType: 'funtik_std_adult', quantity: 1 }], {}, 'u-56')));
     expect(err.status).toBe(409);
     expect(err.reason).toBe('capacity_exceeded');
     const av = await readShowAvailability();
-    expect(av[F1318]).toMatchObject({ capacity: 50, sold: 50, remaining: 0 });
+    expect(av[F1318]).toMatchObject({ capacity: 55, sold: 55, remaining: 0 });
     // Другой сеанс не тронут — вместимость независимая.
-    expect(av[F1212]).toMatchObject({ capacity: 50, sold: 0, remaining: 50 });
-    const ok = await createBooking(request(F1212, [{ ticketType: 'funtik_std_adult', quantity: 1 }], {}, 'u-51'));
+    expect(av[F1212]).toMatchObject({ capacity: 55, sold: 0, remaining: 55 });
+    const ok = await createBooking(request(F1212, [{ ticketType: 'funtik_std_adult', quantity: 1 }], {}, 'u-56'));
     expect(booking(ok.bookingId).showId).toBe(F1212);
   });
 
   it('пакеты не продаются сверх остатка: 3 места осталось — пакет на 4 места отклоняется', async () => {
-    for (let i = 0; i < 11; i++) {
-      await createBooking(request(S0110, [{ ticketType: 'sladosti_2a2c', quantity: 1 }], {}, `s${i}`)); // 44
+    for (let i = 0; i < 13; i++) {
+      await createBooking(request(S0110, [{ ticketType: 'sladosti_2a2c', quantity: 1 }], {}, `s${i}`)); // 52
     }
-    await createBooking(request(S0110, [{ ticketType: 'sladosti_2a1c', quantity: 1 }], {}, 's-x')); // 47
     const err = await refusal(createBooking(request(S0110, [{ ticketType: 'sladosti_2a2c', quantity: 1 }], {}, 's-y')));
     expect(err.reason).toBe('capacity_exceeded');
     expect(err.details).toMatchObject({ remaining: 3 });
     // Пакет на 3 места помещается ровно.
     await createBooking(request(S0110, [{ ticketType: 'sladosti_1a2c', quantity: 1 }], {}, 's-y'));
-    expect((await readShowAvailability())[S0110]).toMatchObject({ sold: 50, remaining: 0 });
+    expect((await readShowAvailability())[S0110]).toMatchObject({ sold: 55, remaining: 0 });
     // Остальные сеансы «Страны сладостей» свободны.
-    expect((await readShowAvailability())['sladosti-2026-12-13-1100']).toMatchObject({ sold: 0, remaining: 50 });
+    expect((await readShowAvailability())['sladosti-2026-12-13-1100']).toMatchObject({ sold: 0, remaining: 55 });
   });
 
   it('прошедший сеанс купить нельзя, даже если следующие ещё впереди', async () => {
@@ -422,8 +422,8 @@ describe('сервер: бронь пакета', () => {
     await createBooking(request('funtik-2026-12-20-1800', [{ ticketType: 'funtik_assoc_1a2c', quantity: 2 }]));
     const av = await readShowAvailability();
     expect(Object.keys(av).length).toBeGreaterThanOrEqual(18);
-    expect(av['funtik-2026-12-20-1800']).toMatchObject({ sold: 6, remaining: 44 });
-    expect(av['funtik-2026-12-20-1500']).toMatchObject({ sold: 0, remaining: 50 });
+    expect(av['funtik-2026-12-20-1800']).toMatchObject({ sold: 6, remaining: 49 });
+    expect(av['funtik-2026-12-20-1500']).toMatchObject({ sold: 0, remaining: 55 });
     expect(projectSource('server/availability/availability.service.ts')).toContain('IN_LIMIT = 30');
   });
 });
@@ -463,7 +463,7 @@ describe('онлайн-оплата пакета', () => {
     stripe.sessions.get(sid)!.status = 'expired';
     await expireOnlineBooking(sessionViewOf(stripe.sessions.get(sid) as never), 'session_expired');
     expect(booking(r.bookingId).paymentStatus).toBe('expired');
-    expect((await readShowAvailability())[F1318]).toMatchObject({ sold: 0, remaining: 50 });
+    expect((await readShowAvailability())[F1318]).toMatchObject({ sold: 0, remaining: 55 });
   });
 });
 
@@ -641,13 +641,13 @@ describe('сайт: одна карточка на постановку, сеа�
     expect(items.filter(i => i.includes('Фунтик'))).toEqual(['12.12 · «Фунтик: Новогодний переполох»']);
   });
 
-  it('админка: у каждого сеанса своя карточка — дата, время и свои 50 мест', () => {
+  it('админка: у каждого сеанса своя карточка — дата, время и свои 55 мест', () => {
     const stats = summarizeByShow(adminShowList(FRONT_SHOWS, []), []);
     for (const [id, day, month, year, time] of FUNTIK_SESSIONS) {
       const s = stats.find(x => x.show.id === id)!;
       const html = renderToStaticMarkup(createElement(AdminShowCard, { stats: s, active: false, onToggle: () => {} }));
       expect(html, id).toContain(`${day} ${month} ${year} · ${time}`);
-      expect(html, id).toContain('0 / 50 мест · свободно 50');
+      expect(html, id).toContain('0 / 55 мест · свободно 55');
       expect(html, id).not.toContain('Продажи приостановлены');
     }
   });
