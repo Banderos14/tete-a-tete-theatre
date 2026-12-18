@@ -802,6 +802,54 @@
   @include mixins.small { width: 34px; height: 34px; }
 }
 
+// «+» дошёл до лимита мест: выглядит неактивным, но кликается — по клику под
+// списком тарифов появляется объяснение (см. .limitNote).
+.stepperBtnBlocked {
+  opacity: 0.25;
+  cursor: not-allowed;
+
+  &:hover:not(:disabled) { color: var(--fg-dim); }
+}
+
+// Пояснение под тарифами: «последние места» (спокойное) и ответ на нажатие по
+// неактивному «+» (красное, при повторных нажатиях встряхивается).
+.limitNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--fg);
+  background: #26211c;
+  border: 0.5px solid rgba(243, 231, 220, 0.16);
+  border-radius: var(--radius-sm);
+
+  svg { flex: none; margin-top: 1px; color: #cdb27a; }
+  span { min-width: 0; overflow-wrap: anywhere; }
+}
+
+.limitNoteAlert {
+  color: var(--form-red-text);
+  border-color: var(--form-red-text);
+
+  svg { color: var(--form-red-text); }
+}
+
+.limitNoteIn { animation: ticketToastIn 0.28s ease-out both; }
+
+.limitNoteNudge {
+  animation:
+    ticketToastShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both,
+    ticketToastFlash 0.6s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .limitNoteIn { animation: none; }
+  .limitNoteNudge { animation: ticketToastFlash 0.6s ease-out both; }
+}
+
 .stepperValue {
   min-width: 20px;
   text-align: center;

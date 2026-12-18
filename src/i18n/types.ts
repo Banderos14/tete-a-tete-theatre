@@ -184,6 +184,9 @@ export interface T {
     soldOut: string;
     notEnoughSeats: (n: number) => string;
     noPackageFits: (left: number, min: number) => string;
+    lastSeatsReached: string;
+    seatsTooFew: (left: number, need: number) => string;
+    maxTicketsReached: (max: number) => string;
     showAlreadyStarted: string;
     cancelBooking: string;
     cancelBookingTitle: string;

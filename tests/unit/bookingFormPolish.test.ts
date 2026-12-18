@@ -88,7 +88,10 @@ describe('количество по тарифам: разметка и дост
     expect(step).toContain('aria-label={t.booking.removeTicket(label)}');
     expect(step).toContain('aria-label={t.booking.addTicket(label)}');
     expect(step).toContain('disabled={busy || !canRemove(tt.id)}');
-    expect(step).toContain('disabled={busy || soldOut || salesPaused || !canAdd(tt.id)}');
+    // «+» у лимита не disabled, а aria-disabled: клик по нему объясняет, почему нельзя.
+    expect(step).toContain('disabled={busy || soldOut || salesPaused}>+</button>');
+    expect(step).toContain('aria-disabled={!canAdd(tt.id) || undefined}');
+    expect(step).toContain('styles.limitNote');
     expect(step).toContain('aria-live="polite"');
   });
 

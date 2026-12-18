@@ -1,7 +1,7 @@
-import { Fragment, type FormEvent, type ReactElement } from 'react';
+import { Fragment, useState, type FormEvent, type ReactElement } from 'react';
 import { IconBuildingBank, IconCreditCard, IconInfoCircle, IconTransfer } from '@tabler/icons-react';
 import type { Show } from '../../../types';
-import type { TicketTypeId } from '../../../../shared/catalog/shows';
+import { MAX_TICKETS_PER_BOOKING, type TicketTypeId } from '../../../../shared/catalog/shows';
 import type { PaymentMethod } from '../../../types/booking';
 import { RECOMMENDED_PAYMENT_METHOD } from '../../../utils/onlinePayment';
 import { MAX_COMMENT_LEN } from '../../../../shared/contracts/limits';
@@ -48,6 +48,9 @@ interface Props {
       soldOut: string;
       notEnoughSeats: (n: number) => string;
       noPackageFits: (left: number, min: number) => string;
+      lastSeatsReached: string;
+      seatsTooFew: (left: number, need: number) => string;
+      maxTicketsReached: (max: number) => string;
       showAlreadyStarted: string;
     };
     admin: {
@@ -129,6 +132,23 @@ export function BookingFormStep({
   const nothingFits = seatsLeft !== null && seatsLeft > 0 && !salesPaused
     && show.ticketTypes.every(tt => (quantities[tt.id] ?? 0) === 0 && !canAdd(tt.id));
   const minSeats = Math.min(...show.ticketTypes.map(tt => tt.seats));
+
+  // «+» не отключается, а лишь выглядит неактивным: нажатие по нему объясняет,
+  // почему дальше нельзя (иначе зритель видит мёртвую кнопку и не понимает причины).
+  const [blocked, setBlocked] = useState<{ type: TicketTypeId; n: number } | null>(null);
+  const seatsInCart = seatsCount;
+  const seatsFree = seatsLeft === null ? null : Math.max(0, seatsLeft - seatsInCart);
+  const limitMessage = (need: number | null): string => {
+    if (ticketsCount >= MAX_TICKETS_PER_BOOKING) return t.booking.maxTicketsReached(MAX_TICKETS_PER_BOOKING);
+    if (seatsFree === null || seatsFree <= 0 || need === null) return t.booking.lastSeatsReached;
+    return t.booking.seatsTooFew(seatsFree, need);
+  };
+  const blockedTariff = blocked ? show.ticketTypes.find(x => x.id === blocked.type) : undefined;
+  const blockedNow = !!blockedTariff && !soldOut && !salesPaused && !canAdd(blockedTariff.id);
+  // Корзина уже забрала всё, что можно: пишем это сразу, не дожидаясь нажатия.
+  const cartIsFull = !soldOut && !salesPaused && ticketsCount > 0
+    && (seatsLeft !== null || ticketsCount >= MAX_TICKETS_PER_BOOKING)
+    && show.ticketTypes.every(x => !canAdd(x.id));
   const seatsLeftLabel = lang === 'FR'
     ? `Places restantes : ${seatsLeft}`
     : `Свободно мест: ${seatsLeft}`;
@@ -229,9 +249,16 @@ export function BookingFormStep({
                       onClick={() => onQuantityChange(tt.id, qty - 1)}
                       disabled={busy || !canRemove(tt.id)}>−</button>
                     <span className={styles.stepperValue} aria-live="polite">{qty}</span>
-                    <button type="button" className={styles.stepperBtn} aria-label={t.booking.addTicket(label)}
-                      onClick={() => onQuantityChange(tt.id, qty + 1)}
-                      disabled={busy || soldOut || salesPaused || !canAdd(tt.id)}>+</button>
+                    {/* Не disabled: у отключённой кнопки нет клика, а по клику мы объясняем причину. */}
+                    <button type="button"
+                      className={`${styles.stepperBtn} ${!canAdd(tt.id) ? styles.stepperBtnBlocked : ''}`}
+                      aria-label={t.booking.addTicket(label)}
+                      aria-disabled={!canAdd(tt.id) || undefined}
+                      onClick={() => {
+                        if (canAdd(tt.id)) { setBlocked(null); onQuantityChange(tt.id, qty + 1); return; }
+                        setBlocked(prev => ({ type: tt.id, n: (prev?.n ?? 0) + 1 }));
+                      }}
+                      disabled={busy || soldOut || salesPaused}>+</button>
                   </div>
                 </div>
                 </Fragment>
@@ -239,6 +266,18 @@ export function BookingFormStep({
             })}
           </div>
           {hasPackages && <p className={styles.packageNote}>{t.booking.packagePrice}</p>}
+          {blockedNow && blockedTariff && blocked ? (
+            <p key={blocked.n} role="alert"
+               className={`${styles.limitNote} ${styles.limitNoteAlert} ${blocked.n > 1 ? styles.limitNoteNudge : styles.limitNoteIn}`}>
+              <IconInfoCircle size={15} stroke={1.5} aria-hidden="true" />
+              <span>{limitMessage(blockedTariff.seats)}</span>
+            </p>
+          ) : cartIsFull && (
+            <p role="status" className={`${styles.limitNote} ${styles.limitNoteIn}`}>
+              <IconInfoCircle size={15} stroke={1.5} aria-hidden="true" />
+              <span>{limitMessage(null)}</span>
+            </p>
+          )}
         </div>
 
         {/* Итог корзины */}
