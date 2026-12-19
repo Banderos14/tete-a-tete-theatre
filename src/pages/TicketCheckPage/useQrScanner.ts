@@ -20,6 +20,16 @@ function cameraErrorText(err: unknown): string {
     : 'Не удалось запустить камеру. Попробуйте ещё раз.';
 }
 
+/**
+ * Останавливает камеру и только потом чистит видоискатель. html5-qrcode бросает
+ * исключение и из stop() (сканер не запущен), и из clear() (камера ещё закрывается) —
+ * в cleanup эффекта оно уходило в ErrorBoundary и выбрасывало на главную.
+ */
+export async function safeStop(scanner: Pick<Html5Qrcode, 'stop' | 'clear'>): Promise<void> {
+  try { await scanner.stop(); } catch { /* уже остановлен или не запускался */ }
+  try { scanner.clear(); } catch { /* камера ещё закрывается */ }
+}
+
 /** Держит камеру включённой ровно пока scanState === 'scanning'. */
 export function useCameraScanner(check: TicketCheck): void {
   const scannerRef = useRef<Html5Qrcode | null>(null);
@@ -35,6 +45,7 @@ export function useCameraScanner(check: TicketCheck): void {
 
     const scanner = new Html5Qrcode(CAMERA_ELEMENT_ID);
     scannerRef.current = scanner;
+    let cancelled = false;
 
     scanner.start(
       { facingMode: 'environment' },
@@ -42,25 +53,31 @@ export function useCameraScanner(check: TicketCheck): void {
       async (text) => {
         // Камеру гасим до запроса: иначе она продолжит слать тот же кадр,
         // пока сервер отвечает.
+        if (cancelled) return;
         if (scannerRef.current) {
-          await scannerRef.current.stop().catch(() => {});
+          const s = scannerRef.current;
           scannerRef.current = null;
+          await safeStop(s);
         }
         await checkRef.current.lookupByCode(text);
       },
       () => {},
-    ).catch((err) => {
-      scannerRef.current = null;
-      scanner.clear();
+    ).then(() => {
+      // «Отмена» нажата раньше, чем камера стартовала: гасим сразу.
+      if (cancelled) void safeStop(scanner);
+    }).catch((err) => {
+      if (scannerRef.current === scanner) scannerRef.current = null;
+      void safeStop(scanner);
+      if (cancelled) return;
       checkRef.current.setCameraError(cameraErrorText(err));
       checkRef.current.setScanState('idle');
     });
 
     return () => {
-      if (scannerRef.current) {
-        scannerRef.current.stop().catch(() => {});
-        scannerRef.current.clear();
+      cancelled = true;
+      if (scannerRef.current === scanner) {
         scannerRef.current = null;
+        void safeStop(scanner);
       }
     };
   }, [active]);
