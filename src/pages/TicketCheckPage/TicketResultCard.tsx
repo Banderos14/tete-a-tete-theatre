@@ -17,6 +17,7 @@ import {
 } from '@tabler/icons-react';
 import type { CheckinBooking } from '../../services/adminBookingService';
 import { formatAttendedAt } from './checkinShows';
+import { paidAmountSuffix } from './paidAmountSuffix';
 import styles from './TicketCheckPage.module.scss';
 
 type Variant = 'done' | 'used' | 'valid' | 'cash' | 'wrongShow' | 'invalid';
@@ -177,7 +178,7 @@ export function TicketResultCard({
       {ticketCodeRow}
     </>
   );
-  const paidRow = <CardRow label="Оплата" value="ОПЛАЧЕНО" valueClass={styles.cardValuePaid} />;
+  const paidRow = <CardRow label="Оплата" value={`ОПЛАЧЕНО${paidAmountSuffix(b.totalAmount)}`} valueClass={styles.cardValuePaid} />;
 
   if (isAttended) {
     return (
@@ -191,6 +192,7 @@ export function TicketResultCard({
             )}
             {identityRows}
             {countRow}
+            {b.paymentStatus === 'paid' && paidRow}
           </>
         }
         actions={<>{nextBtn}{resetBtn}</>}
@@ -275,7 +277,7 @@ export function TicketResultCard({
     return (
       <ResultCard
         variant="valid"
-        status="ОПЛАЧЕНО · МОЖНО ПРОПУСТИТЬ"
+        status={`ОПЛАЧЕНО · МОЖНО ПРОПУСТИТЬ${paidAmountSuffix(b.totalAmount)}`}
         rows={
           <>
             {identityRows}
