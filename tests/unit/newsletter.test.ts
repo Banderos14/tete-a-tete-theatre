@@ -40,7 +40,12 @@ describe('рассылка анонсирует ровно то, что в Аф�
 
   it('«Фунтик»: одна ссылка на постановку, в письме — все сеансы, сервер принимает', () => {
     const funtik = newsletterShows(NOV_9).find(s => s.productionId === 'funtik')!;
-    const req = buildNewsletterRequest(funtik);
+    // buildNewsletterRequest берёт ближайшие сеансы по текущему времени: фиксируем
+    // «9 ноября», иначе тест ломается, как только первый сеанс пройдёт.
+    vi.useFakeTimers();
+    vi.setSystemTime(NOV_9);
+    let req: ReturnType<typeof buildNewsletterRequest>;
+    try { req = buildNewsletterRequest(funtik); } finally { vi.useRealTimers(); }
     expect(req.showId).toBe('funtik');
     for (const lang of ['RU', 'FR'] as const) {
       expect(req.drafts[lang].html).toContain('/#/?show=funtik');
