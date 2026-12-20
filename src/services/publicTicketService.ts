@@ -5,6 +5,7 @@
 // endpoint публичный и отдаёт только то, что напечатано на билете.
 
 import type { PublicTicket, PublicTicketResponse } from '../../shared/contracts/ticket';
+import { fetchWithTimeout } from '../utils/fetchWithTimeout';
 
 export type PublicTicketLookup =
   | { kind: 'ok'; ticket: PublicTicket }
@@ -15,10 +16,10 @@ export type PublicTicketLookup =
 
 export async function fetchPublicTicket(code: string): Promise<PublicTicketLookup> {
   try {
-    const resp = await fetch(`/api/public-ticket?code=${encodeURIComponent(code)}`, {
+    const resp = await fetchWithTimeout(`/api/public-ticket?code=${encodeURIComponent(code)}`, {
       headers: { Accept: 'application/json' },
       cache:   'no-store',
-    });
+    }, 15_000);
     const data = await resp.json().catch(() => ({})) as Partial<PublicTicketResponse> & { reason?: string };
     // «Не найден» — только ответ самого endpoint'а; голый 404 (нет /api/*) — это сбой.
     if (resp.status === 404 && data.reason === 'not_found') return { kind: 'not_found' };

@@ -10,6 +10,7 @@ import {
   type QueryConstraint,
 } from 'firebase/firestore';
 import { auth, db } from '../firebase/config';
+import { fetchWithTimeout } from '../utils/fetchWithTimeout';
 import type { Booking } from '../types/booking';
 import type { TicketTypeId, PaymentMethod, ResumeCheckoutResponse, BookingItemRequest } from '../../shared/contracts/booking';
 
@@ -69,7 +70,9 @@ export async function createBookingViaApi(
   idToken: string,
   idempotencyKey?: string,
 ): Promise<CreateBookingResult> {
-  const resp = await fetch('/api/create-booking', {
+  // Таймаут безопасен: ключ идемпотентности сохраняется между повторами, поэтому
+  // повторная отправка после обрыва не создаёт вторую бронь.
+  const resp = await fetchWithTimeout('/api/create-booking', {
     method:  'POST',
     headers: {
       'Content-Type':  'application/json',
@@ -78,8 +81,9 @@ export async function createBookingViaApi(
       ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
     },
     body: JSON.stringify(request),
-  });
-  const data = await resp.json() as Record<string, unknown>;
+  }, 45_000);
+  // Не-JSON (страница-заглушка шлюза при сбое) не должна превращаться в SyntaxError.
+  const data = await resp.json().catch(() => ({})) as Record<string, unknown>;
   if (!resp.ok) {
     const err = new Error(
       typeof data['error'] === 'string' ? data['error'] : `HTTP ${resp.status}`,
@@ -100,11 +104,11 @@ export async function createBookingViaApi(
  * клиент не строит и не хранит.
  */
 export async function resumeCheckoutViaApi(bookingId: string, idToken: string): Promise<ResumeCheckoutResponse> {
-  const resp = await fetch('/api/create-booking', {
+  const resp = await fetchWithTimeout('/api/create-booking', {
     method:  'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${idToken}` },
     body:    JSON.stringify({ action: 'resume_checkout', bookingId }),
-  });
+  }, 45_000);
   const data = await resp.json().catch(() => ({})) as Record<string, unknown>;
   if (!resp.ok) {
     const err = new Error(typeof data['error'] === 'string' ? data['error'] : `HTTP ${resp.status}`) as BookingApiError;
@@ -235,14 +239,14 @@ export async function cancelBookingByUser(
   if (!currentUser) throw new Error('Not authenticated');
   const idToken = await currentUser.getIdToken();
 
-  const resp = await fetch('/api/cancel-booking', {
+  const resp = await fetchWithTimeout('/api/cancel-booking', {
     method:  'POST',
     headers: {
       'Content-Type':  'application/json',
       'Authorization': `Bearer ${idToken}`,
     },
     body: JSON.stringify({ bookingId, reason, ...(comment ? { comment } : {}) }),
-  });
+  }, 30_000);
 
   const data = await resp.json().catch(() => ({})) as Record<string, unknown>;
   if (!resp.ok) {

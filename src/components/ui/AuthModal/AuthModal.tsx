@@ -5,6 +5,7 @@ import { useAuth } from '../../../context/AuthContext';
 import { useLang } from '../../../i18n/LangContext';
 import { mapAuthError, isEmailInUseError, isPopupClosedError } from '../../../utils/authErrors';
 import { useEmailTypoGuard } from '../../../hooks/useEmailTypoGuard';
+import { usePopupReturnGuard } from '../../../hooks/usePopupReturnGuard';
 import { EmailTypoHint } from '../EmailTypoHint';
 import styles from './AuthModal.module.scss';
 
@@ -27,6 +28,14 @@ export function AuthModal({ open, onClose }: Props) {
   const [info,         setInfo]         = useState('');
   const [loading,      setLoading]      = useState(false);
   const [showReset,    setShowReset]    = useState(false);
+  // Идёт именно вход Google: страж «вернулись из окна» не должен трогать вход по e-mail.
+  const googleRef = useRef(false);
+  usePopupReturnGuard(loading, () => {
+    if (!googleRef.current) return;
+    googleRef.current = false;
+    setLoading(false);
+    setError(t.auth.errors.popupClosed);
+  });
   // Опечатка в домене почты (gnail.com) — только при регистрации: там адрес сохраняется.
   const typo = useEmailTypoGuard(email, setEmail, tab === 'signUp');
 
@@ -50,6 +59,7 @@ export function AuthModal({ open, onClose }: Props) {
   }
 
   async function handleGoogle() {
+    googleRef.current = true;
     setLoading(true); resetForm();
     try {
       await signInWithGoogle();
@@ -64,6 +74,7 @@ export function AuthModal({ open, onClose }: Props) {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (typo.blocksSubmit()) return;
+    googleRef.current = false;
     setLoading(true); resetForm();
     try {
       if (tab === 'signIn') {

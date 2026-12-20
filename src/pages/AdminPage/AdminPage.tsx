@@ -139,7 +139,7 @@ export function AdminPage({ onAuthOpen }: AdminPageProps) {
       {tab === 'users' && (
         <UsersTab
           users={data.users}
-          fetching={data.fetching}
+          fetching={data.usersFetching}
           updatingUserId={data.updatingUserId}
           currentUid={user?.uid}
           deleteUserError={data.deleteUserError}
