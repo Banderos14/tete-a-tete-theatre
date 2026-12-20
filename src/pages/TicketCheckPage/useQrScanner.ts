@@ -49,7 +49,16 @@ export function useCameraScanner(check: TicketCheck): void {
 
     scanner.start(
       { facingMode: 'environment' },
-      { fps: 10, qrbox: { width: 250, height: 250 } },
+      {
+        fps: 10,
+        // Квадратная картинка вместо вытянутой: на телефоне «Отмена» остаётся
+        // на экране без прокрутки. Рамка — 75% меньшей стороны.
+        aspectRatio: 1,
+        qrbox: (w, h) => {
+          const side = Math.floor(Math.min(w, h) * 0.75);
+          return { width: side, height: side };
+        },
+      },
       async (text) => {
         // Камеру гасим до запроса: иначе она продолжит слать тот же кадр,
         // пока сервер отвечает.
