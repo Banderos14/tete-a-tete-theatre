@@ -212,7 +212,10 @@
   video, canvas { font-size: 14px; }
 
   @include mixins.small {
-    max-width: 100%;
+    // Квадрат не шире 300px и ужимается на невысоких экранах: видоискатель +
+    // «Отмена» помещаются на экран телефона без прокрутки.
+    max-width: clamp(200px, calc(100svh - 430px), 300px);
+    margin-inline: auto;
     border-radius: 20px;
 
     > div,
