@@ -1,3 +1,5 @@
+import { fetchWithTimeout } from '../utils/fetchWithTimeout';
+
 // Остаток мест по спектаклю.
 //
 // Модуль намеренно НЕ импортирует firebase/config: ShowModal подключён к лендингу
@@ -21,7 +23,7 @@ export async function fetchShowAvailability(showId: string): Promise<number | nu
  */
 export async function fetchAllAvailability(): Promise<Record<string, number> | null> {
   try {
-    const resp = await fetch('/api/show-availability', { headers: { Accept: 'application/json' } });
+    const resp = await fetchWithTimeout('/api/show-availability', { headers: { Accept: 'application/json' } }, 10_000);
     if (!resp.ok) return null;
     const data = await resp.json() as { shows?: Record<string, { remaining?: unknown }> };
     if (!data.shows || typeof data.shows !== 'object') return null;

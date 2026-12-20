@@ -5,6 +5,7 @@
 // сам, проверки и записи — в транзакциях, письма уходят с сервера.
 
 import { auth } from '../firebase/config';
+import { fetchWithTimeout } from '../utils/fetchWithTimeout';
 import type {
   AdminBookingAction, CheckinBooking, CheckinGroup,
 } from '../../shared/contracts/checkin';
@@ -39,7 +40,7 @@ async function adminToken(): Promise<string> {
 }
 
 export async function adminBookingAction(request: AdminBookingRequest): Promise<AdminBookingResult> {
-  const resp = await fetch('/api/admin-booking', {
+  const resp = await fetchWithTimeout('/api/admin-booking', {
     method:  'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${await adminToken()}` },
     body:    JSON.stringify(request),

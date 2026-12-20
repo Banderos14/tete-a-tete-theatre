@@ -4,7 +4,7 @@
 // бронь, проверяет, допустим ли переход, пишет аудит и отправляет письмо.
 // Браузер больше не пишет в bookings и не отправляет письма.
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { getAllBookings } from '../../services/bookingService';
 import { adminBookingMutation, type AdminBookingRequest } from '../../services/adminBookingService';
 import { getAllUsers, deleteUserCompletely, type AdminUser } from '../../services/userService';
@@ -41,7 +41,10 @@ const REFUSALS: Record<string, string> = {
 export interface AdminData {
   bookings: Booking[];
   users: AdminUser[];
+  /** Идёт первая (или ручная) загрузка броней. */
   fetching: boolean;
+  /** То же для списка пользователей — он грузится отдельно и не задерживает брони. */
+  usersFetching: boolean;
   /** id брони, по которой сейчас идёт запрос. */
   updatingId: string | null;
   updatingUserId: string | null;
@@ -52,8 +55,8 @@ export interface AdminData {
   /** Итог действия, о котором стоит сказать (например, «билет отправлен»). */
   actionNotice: string | null;
   dismissActionError: () => void;
-  /** Перечитать брони и пользователей — список в админке не live. */
-  reload: () => void;
+  /** Перечитать брони и пользователей — список в админке не live. silent — без спиннера. */
+  reload: (silent?: boolean) => void;
   setStatus: (bookingId: string, status: Extract<BookingStatus, 'cancelled'>) => Promise<void>;
   setPaymentStatus: (bookingId: string, paymentStatus: PaymentStatus) => Promise<void>;
   resendTicket: (bookingId: string) => Promise<void>;
@@ -65,6 +68,9 @@ export function useAdminData(enabled: boolean): AdminData {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [users,    setUsers]    = useState<AdminUser[]>([]);
   const [fetching, setFetching] = useState(true);
+  const [usersFetching, setUsersFetching] = useState(true);
+  // Обновление после действия над бронью не прячет таблицу за спиннером.
+  const silentReload = useRef(false);
   const [updatingId,     setUpdatingId]     = useState<string | null>(null);
   const [updatingUserId, setUpdatingUserId] = useState<string | null>(null);
   const [deleteUserError, setDeleteUserError] = useState<string | null>(null);
@@ -79,24 +85,32 @@ export function useAdminData(enabled: boolean): AdminData {
     if (!enabled) return;
     let stale = false;
 
-    void (async () => {
-      setFetching(true);
-      try {
-        const [bData, uData] = await Promise.all([getAllBookings(), getAllUsers()]);
-        if (stale) return;
-        setBookings(bData);
-        setUsers(uData);
-      } catch {
-        if (!stale) setActionError('Не удалось загрузить данные. Проверьте интернет и нажмите «Обновить».');
-      } finally {
-        if (!stale) setFetching(false);
-      }
-    })();
+    const silent = silentReload.current;
+    silentReload.current = false;
+    if (!silent) { setFetching(true); setUsersFetching(true); }
+
+    const failed = () => {
+      if (!stale) setActionError('Не удалось загрузить данные. Проверьте интернет и нажмите «Обновить».');
+    };
+    // Брони и пользователи грузятся независимо: таблица броней появляется, как только
+    // пришли брони, а не после самого медленного из двух запросов.
+    getAllBookings()
+      .then(data => { if (!stale) setBookings(data); })
+      .catch(failed)
+      .finally(() => { if (!stale) setFetching(false); });
+    getAllUsers()
+      .then(data => { if (!stale) setUsers(data); })
+      .catch(failed)
+      .finally(() => { if (!stale) setUsersFetching(false); });
 
     return () => { stale = true; };
   }, [enabled, reloadTick]);
 
-  const reload = useCallback(() => setReloadTick(n => n + 1), []);
+  // Аргумент проверяется строго: reload отдаётся кнопке «Обновить» как onClick, и туда приходит событие.
+  const reload = useCallback((silent?: boolean) => {
+    silentReload.current = silent === true;
+    setReloadTick(n => n + 1);
+  }, []);
 
   /** Одно действие с бронью: сервер решает, список перечитывается из базы. */
   async function mutate(bookingId: string, request: AdminBookingRequest, fallback: string, notice?: (r: { ticketEmail?: string }) => string | null) {
@@ -107,12 +121,12 @@ export function useAdminData(enabled: boolean): AdminData {
     try {
       const result = await adminBookingMutation(request);
       setActionNotice(notice?.(result) ?? null);
-      reload();
+      reload(true);
     } catch (e) {
       const reason = (e as { reason?: string }).reason;
       setActionError(reason && REFUSALS[reason] ? REFUSALS[reason] : `${fallback}: ${(e as Error).message}`);
       // Отказ из-за изменившейся брони — показываем свежее состояние.
-      if (reason) reload();
+      if (reason) reload(true);
     } finally {
       setUpdatingId(null);
     }
@@ -187,7 +201,7 @@ export function useAdminData(enabled: boolean): AdminData {
   }
 
   return {
-    bookings, users, fetching,
+    bookings, users, fetching, usersFetching,
     updatingId, updatingUserId,
     deleteUserError,
     dismissDeleteUserError: () => setDeleteUserError(null),

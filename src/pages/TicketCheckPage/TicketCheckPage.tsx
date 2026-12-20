@@ -77,11 +77,14 @@ export function TicketCheckPage() {
     // Если в адресе есть код билета — НЕ уводим со страницы. Сотрудник на входе
     // отсканировал QR; выбросить его на главную значит потерять код и заставить
     // сканировать заново. Вместо редиректа показываем вход прямо здесь.
-    if (!isAdmin && !ticketFromUrl) {
+    // Без входа вовсе (сотрудник открыл закладку сканера) тоже показываем вход:
+    // раньше через 1,5 с его выбрасывало на лендинг и искать сканер приходилось заново.
+    // На главную уводим только вошедшего не-админа — ему здесь делать нечего.
+    if (user && !isAdmin && !ticketFromUrl) {
       const t = setTimeout(() => navigate('/'), REDIRECT_DELAY_MS);
       return () => clearTimeout(t);
     }
-  }, [loading, isAdmin, navigate, ticketFromUrl]);
+  }, [loading, user, isAdmin, navigate, ticketFromUrl]);
 
   const { lookupByCode } = check;
   useEffect(() => {
@@ -114,8 +117,9 @@ export function TicketCheckPage() {
   }
 
   if (!isAdmin) {
-    // Кода билета в адресе нет — обычный отказ, эффект выше уводит на главную.
-    if (!ticketFromUrl) {
+    // Вошёл, но не админ, и кода в адресе нет — обычный отказ, эффект выше уводит на главную.
+    // Без входа (user === null) показывается форма входа ниже.
+    if (user && !ticketFromUrl) {
       return (
         <div className={styles.centered}>
           <p className={styles.accessDenied}>Доступ запрещён</p>

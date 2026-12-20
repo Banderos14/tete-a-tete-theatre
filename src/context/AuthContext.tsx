@@ -107,7 +107,11 @@ async function ensureUserDocument(firebaseUser: User): Promise<UserProfile> {
     if (!existing.photoURL && firebaseUser.photoURL) updates.photoURL  = firebaseUser.photoURL;
     if (!existing.provider)                          updates.provider   = resolveProvider(firebaseUser);
     if (!existing.language)                          updates.language   = getStoredProfileLanguage();
-    await setDoc(ref, { ...updates, updatedAt: serverTimestamp() }, { merge: true });
+    // Отметку входа НЕ ждём: setDoc отвечает только после подтверждения сервера, и на
+    // слабой сети (или при обрыве) спиннер админки, сканера и кабинета висел бы секундами.
+    // Профиль уже прочитан — запись догонит сама, сбой отметки не критичен.
+    void setDoc(ref, { ...updates, updatedAt: serverTimestamp() }, { merge: true })
+      .catch((e: unknown) => console.warn('[auth] lastLoginAt not saved:', (e as Error)?.name));
     return { ...existing, ...(updates.language ? { language: updates.language as UserProfile['language'] } : {}) };
   }
 
@@ -117,11 +121,16 @@ async function ensureUserDocument(firebaseUser: User): Promise<UserProfile> {
     photoURL:    firebaseUser.photoURL ?? undefined,
     provider:    resolveProvider(firebaseUser),
   });
-  await upsertProfile(firebaseUser.uid, {
-    ...profile,
-    createdAt:   serverTimestamp(),
-    lastLoginAt: serverTimestamp(),
-  });
+  // Создание профиля ждём не дольше 8 с: запись остаётся в очереди Firestore и дойдёт
+  // сама, а страница не должна зависеть от медленного ответа сервера.
+  await Promise.race([
+    upsertProfile(firebaseUser.uid, {
+      ...profile,
+      createdAt:   serverTimestamp(),
+      lastLoginAt: serverTimestamp(),
+    }),
+    new Promise<void>(resolve => setTimeout(resolve, 8000)),
+  ]);
   // Один вызов на созданный профиль. Сервер дополнительно защищён отметкой
   // audienceCounted/{uid}, поэтому повтор счётчик не увеличит.
   void ensureAudienceCounterAndIncrement(() => firebaseUser.getIdToken());

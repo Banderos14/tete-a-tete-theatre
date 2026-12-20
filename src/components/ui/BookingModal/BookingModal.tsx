@@ -9,6 +9,7 @@ import type { BookingApiError } from '../../../services/bookingService';
 import { mapAuthError, isPopupClosedError, isEmailInUseError } from '../../../utils/authErrors';
 import { formatPhoneInput, normalizePhone, isValidPhone, sanitizePhoneTyping } from '../../../utils/phone';
 import { useEmailTypoGuard } from '../../../hooks/useEmailTypoGuard';
+import { usePopupReturnGuard } from '../../../hooks/usePopupReturnGuard';
 import { EmailTypoHint } from '../EmailTypoHint';
 import { MAX_TICKETS_PER_BOOKING } from '../../../../shared/catalog/shows';
 import { isShowSalesPaused, BOOKING_TEMPORARILY_UNAVAILABLE } from '../../../../shared/catalog/salesMode';
@@ -59,6 +60,14 @@ export function BookingModal({ show, initialTicketType, onClose, onOpenTickets }
   const [authPassword, setAuthPassword] = useState('');
   const [authError,    setAuthError]    = useState('');
   const [authLoading,  setAuthLoading]  = useState(false);
+  // Вернулись из окна Google, а вход не завершился: снимаем «три точки» (вход по e-mail не трогаем).
+  const googleRef = useRef(false);
+  usePopupReturnGuard(authLoading, () => {
+    if (!googleRef.current) return;
+    googleRef.current = false;
+    setAuthLoading(false);
+    setAuthError(t.auth.errors.popupClosed);
+  });
   // Опечатка в домене почты (gnail.com) — только при регистрации: там адрес сохраняется.
   const emailTypo = useEmailTypoGuard(authEmail, setAuthEmail, authTab === 'signUp');
 
@@ -240,6 +249,7 @@ export function BookingModal({ show, initialTicketType, onClose, onOpenTickets }
   if (!show) return null;
 
   async function handleGoogle() {
+    googleRef.current = true;
     setAuthLoading(true); setAuthError('');
     try { await signInWithGoogle(); }
     catch (e) {
@@ -251,6 +261,7 @@ export function BookingModal({ show, initialTicketType, onClose, onOpenTickets }
   async function handleAuth(e: FormEvent) {
     e.preventDefault();
     if (emailTypo.blocksSubmit()) return;
+    googleRef.current = false;
     setAuthLoading(true); setAuthError('');
     try {
       if (authTab === 'signIn') await signInWithEmail(authEmail, authPassword);

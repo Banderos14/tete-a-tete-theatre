@@ -71,10 +71,12 @@ export function CheckinAuthGate({ user, ticketFromUrl, signInWithEmail, signInWi
             : 'Войдите как администратор, чтобы проверить билет'}
         </p>
 
-        <p className={styles.scanHint}>
-          Билет <span className={styles.mono}>{scannedCode}</span> распознан —
-          после входа проверка продолжится автоматически.
-        </p>
+        {scannedCode && (
+          <p className={styles.scanHint}>
+            Билет <span className={styles.mono}>{scannedCode}</span> распознан —
+            после входа проверка продолжится автоматически.
+          </p>
+        )}
 
         {!user && (
           <form onSubmit={handleSignIn} className={styles.authForm}>

@@ -1009,6 +1009,9 @@
   transition: all 0.15s;
 
   &:hover { color: var(--fg); border-color: var(--fg-mute); }
+
+  // На телефоне чип был 25 px высотой — пальцем не попасть.
+  @include mixins.small { min-height: 38px; padding: 6px 14px; }
 }
 
 .statusFilterActive {
