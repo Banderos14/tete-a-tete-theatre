@@ -29,3 +29,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# My working notes: they stay on my computer
+/AUDIT_*
+/TODO.md
+/agent_site_audit_prompt_ru.txt
